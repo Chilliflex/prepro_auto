@@ -1,0 +1,13 @@
+{
+  "target": "price",
+  "problem_type": "regression",
+  "feature_columns": ["size", "bath", "total_sqft", "location"],
+  "models": ["linear_regression"],
+  "training_mode": "trusted",
+  "test_size": 0.2,
+  "cv_folds": 2,
+  "random_state": 42,
+  "tuning": "none",
+  "refit_on_full": false,
+  "selection": "manual"
+}

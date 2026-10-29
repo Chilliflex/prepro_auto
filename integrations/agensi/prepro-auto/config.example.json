@@ -1,0 +1,4 @@
+{
+  "base_url": "http://127.0.0.1:8765",
+  "note": "The helper's setup command creates config.json with an interpreter and workspace id. Choose a different port using setup --port; do not copy this example over a live workspace config."
+}

@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PrePro Auto · Decision Review</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#13151a; --paper:#f4f1ea; --card:#fbfaf6; --line:#dcd6c8;
+    --accent:#c2410c; --accent2:#0f766e; --muted:#7c7667;
+    --ok:#3f6212; --warn:#b45309; --crit:#9f1239; --pending:#1e40af;
+    --shadow:0 1px 0 rgba(0,0,0,.04),0 8px 24px -12px rgba(0,0,0,.25);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    background:var(--paper);color:var(--ink);
+    font-family:'IBM Plex Sans',sans-serif;line-height:1.5;
+    background-image:radial-gradient(circle at 1px 1px, rgba(0,0,0,.04) 1px, transparent 0);
+    background-size:22px 22px;min-height:100vh;
+  }
+  .wrap{max-width:1080px;margin:0 auto;padding:40px 28px 80px}
+  header.top{display:flex;align-items:baseline;justify-content:space-between;
+    border-bottom:2px solid var(--ink);padding-bottom:14px;margin-bottom:8px}
+  .brand{font-family:'Fraunces',serif;font-weight:700;font-size:30px;letter-spacing:-.5px}
+  .brand span{color:var(--accent)}
+  .tagline{font-family:'IBM Plex Mono',monospace;font-size:12px;color:var(--muted);
+    text-transform:uppercase;letter-spacing:2px}
+  .loadbar{font-family:'IBM Plex Mono',monospace;font-size:13px;color:var(--muted);
+    padding:10px 0 24px}
+  .job-input{display:flex;gap:10px;margin:18px 0 30px;flex-wrap:wrap}
+  .job-input input{
+    flex:1;min-width:260px;font-family:'IBM Plex Mono',monospace;font-size:14px;
+    padding:11px 14px;border:1.5px solid var(--line);background:var(--card);
+    border-radius:8px;color:var(--ink)}
+  .job-input input:focus{outline:none;border-color:var(--accent)}
+  button{font-family:'IBM Plex Sans',sans-serif;font-weight:600;cursor:pointer;
+    border:none;border-radius:8px;transition:transform .08s,box-shadow .15s}
+  button:active{transform:translateY(1px)}
+  .btn-load{background:var(--ink);color:var(--paper);padding:11px 22px;font-size:14px}
+  .summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));
+    gap:14px;margin-bottom:32px}
+  .stat{background:var(--card);border:1.5px solid var(--line);border-radius:10px;
+    padding:14px 16px;box-shadow:var(--shadow)}
+  .stat .k{font-family:'IBM Plex Mono',monospace;font-size:11px;text-transform:uppercase;
+    letter-spacing:1px;color:var(--muted)}
+  .stat .v{font-family:'Fraunces',serif;font-size:28px;font-weight:600;margin-top:2px}
+  .stat .v.alert{color:var(--accent)}
+  .stage-group{margin-bottom:34px}
+  .stage-head{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+  .stage-head h2{font-family:'Fraunces',serif;font-size:22px;font-weight:600;
+    text-transform:capitalize}
+  .stage-head .pill{font-family:'IBM Plex Mono',monospace;font-size:11px;
+    padding:3px 9px;border-radius:20px;background:var(--ink);color:var(--paper)}
+  .stage-head .rule{flex:1;height:1px;background:var(--line)}
+  .stage-head .exec{background:var(--accent2);color:#fff;padding:7px 14px;font-size:12.5px}
+  .card{background:var(--card);border:1.5px solid var(--line);border-left-width:5px;
+    border-radius:10px;padding:16px 18px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .card.pending{border-left-color:var(--pending)}
+  .card.auto_approved{border-left-color:var(--ok)}
+  .card.approved{border-left-color:var(--ok)}
+  .card.overridden{border-left-color:var(--warn)}
+  .card.skipped{border-left-color:var(--muted);opacity:.7}
+  .card-top{display:flex;justify-content:space-between;align-items:flex-start;gap:14px}
+  .col-name{font-family:'IBM Plex Mono',monospace;font-weight:600;font-size:15px}
+  .status-tag{font-family:'IBM Plex Mono',monospace;font-size:10.5px;text-transform:uppercase;
+    letter-spacing:1px;padding:3px 8px;border-radius:5px;white-space:nowrap}
+  .status-tag.pending{background:#dbeafe;color:var(--pending)}
+  .status-tag.auto_approved,.status-tag.approved{background:#dcfce7;color:var(--ok)}
+  .status-tag.overridden{background:#fef3c7;color:var(--warn)}
+  .status-tag.skipped{background:#e7e5e4;color:var(--muted)}
+  .rec{margin:8px 0;font-size:14.5px}
+  .rec b{color:var(--accent)}
+  .finding{font-size:13px;color:var(--muted);margin-bottom:6px}
+  .impact{font-size:12.5px;background:rgba(0,0,0,.03);border-radius:6px;padding:8px 10px;
+    margin:8px 0;border-left:2px solid var(--line)}
+  .conf{font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--muted)}
+  .actions{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap;align-items:center}
+  .btn-approve{background:var(--ok);color:#fff;padding:7px 14px;font-size:13px}
+  .btn-skip{background:transparent;color:var(--muted);border:1.5px solid var(--line)!important;
+    padding:7px 14px;font-size:13px}
+  .ovr{display:flex;gap:6px;align-items:center}
+  .ovr select{font-family:'IBM Plex Mono',monospace;font-size:12px;padding:7px 10px;
+    border:1.5px solid var(--line);border-radius:7px;background:var(--paper)}
+  .btn-ovr{background:var(--warn);color:#fff;padding:7px 12px;font-size:13px}
+  .empty{font-family:'IBM Plex Mono',monospace;color:var(--muted);font-size:14px;
+    padding:40px;text-align:center;border:1.5px dashed var(--line);border-radius:10px}
+  .toast{position:fixed;bottom:24px;right:24px;background:var(--ink);color:var(--paper);
+    padding:13px 20px;border-radius:9px;font-size:13.5px;box-shadow:var(--shadow);
+    transform:translateY(120%);transition:transform .3s;font-family:'IBM Plex Mono',monospace}
+  .toast.show{transform:translateY(0)}
+  .hint{font-size:12px;color:var(--muted);margin-top:4px}
+  a.docs{color:var(--accent2);font-size:13px;text-decoration:none;border-bottom:1px solid}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="brand">PrePro <span>Auto</span></div>
+    <div class="tagline">Human-in-the-loop · decision review</div>
+  </header>
+  <div class="loadbar">
+    Paste a job ID (from <a class="docs" href="/docs" target="_blank">/docs</a> upload) and load its decision queue.
+  </div>
+
+  <div class="job-input">
+    <input id="jobId" placeholder="job_id  e.g. 24f1771f-…" spellcheck="false">
+    <button class="btn-load" onclick="loadJob()">Load queue</button>
+  </div>
+
+  <div id="summary" class="summary" style="display:none"></div>
+  <div id="stages"></div>
+</div>
+<div id="toast" class="toast"></div>
+
+<script>
+const API = "/api/v1";
+let JOB = null;
+
+const STAGE_LABELS = {
+  missing_values:"Missing Values", outliers:"Outliers", scaling:"Scaling",
+  correlation:"Correlation & Leakage", encoding:"Encoding"
+};
+
+function toast(msg){
+  const t=document.getElementById("toast");
+  t.textContent=msg; t.classList.add("show");
+  setTimeout(()=>t.classList.remove("show"),2200);
+}
+
+async function loadJob(){
+  const id=document.getElementById("jobId").value.trim();
+  if(!id){toast("Enter a job ID first");return;}
+  JOB=id;
+  try{
+    const q=await fetch(`${API}/datasets/${id}/queue`).then(r=>{
+      if(!r.ok) throw new Error("Job not found"); return r.json();});
+    renderSummary(q);
+    const cards=await fetch(`${API}/datasets/${id}/decisions`).then(r=>r.json());
+    renderStages(cards);
+  }catch(e){ toast(e.message||"Failed to load"); }
+}
+
+function renderSummary(q){
+  const el=document.getElementById("summary");
+  el.style.display="grid";
+  const notProfiled = (q.quality_score==null && (q.row_count==null || q.row_count===0));
+  el.innerHTML=`
+    <div class="stat"><div class="k">File</div><div class="v" style="font-size:15px;font-family:'IBM Plex Mono'">${q.filename||"—"}</div></div>
+    <div class="stat"><div class="k">Rows × Cols</div><div class="v">${(q.row_count||0).toLocaleString()}·${q.column_count||0}</div></div>
+    <div class="stat"><div class="k">Quality</div><div class="v">${q.quality_score??"—"}</div></div>
+    <div class="stat"><div class="k">Decisions</div><div class="v">${q.total_decisions}</div></div>
+    <div class="stat"><div class="k">Pending</div><div class="v ${q.total_pending>0?'alert':''}">${q.total_pending}</div></div>`;
+  if(notProfiled){
+    toast("This job isn't profiled yet — run POST /profile, then a stage.");
+  }
+}
+
+function groupByStage(cards){
+  const g={};
+  for(const c of cards){(g[c.stage_name]=g[c.stage_name]||[]).push(c);}
+  return g;
+}
+
+function renderStages(cards){
+  const host=document.getElementById("stages");
+  host.innerHTML="";
+  if(!cards.length){host.innerHTML=`<div class="empty">No decisions yet. Run a stage in /docs (e.g. POST /datasets/${JOB}/stages/missing_values), then reload.</div>`;return;}
+  const order=["missing_values","outliers","scaling","correlation","encoding"];
+  const grouped=groupByStage(cards);
+  const stages=Object.keys(grouped).sort((a,b)=>(order.indexOf(a)+99)%100-(order.indexOf(b)+99)%100);
+  for(const st of stages){
+    const list=grouped[st];
+    const pend=list.filter(c=>c.status==="pending").length;
+    const group=document.createElement("div");
+    group.className="stage-group";
+    group.innerHTML=`
+      <div class="stage-head">
+        <h2>${STAGE_LABELS[st]||st}</h2>
+        <span class="pill">${list.length} card${list.length>1?'s':''}${pend?` · ${pend} pending`:''}</span>
+        <div class="rule"></div>
+        <button class="exec" onclick="execStage('${st}')">Execute stage →</button>
+      </div>
+      <div id="cards-${st}"></div>`;
+    host.appendChild(group);
+    const cont=group.querySelector(`#cards-${st}`);
+    list.forEach(c=>cont.appendChild(renderCard(c)));
+  }
+}
+
+function renderCard(c){
+  const d=document.createElement("div");
+  d.className=`card ${c.status}`;
+  d.id=`card-${c.id}`;
+  const altList=c.alternatives||[];
+  const eff=(c.human_decision&&c.human_decision.action)||c.recommendation;
+  let selIdx=altList.findIndex(a=>a.action===eff); if(selIdx<0) selIdx=0;
+  const alts=altList.map((a,i)=>{
+    const pct=Math.round(((a.confidence!=null?a.confidence:c.confidence))*100);
+    return `<option value="${a.action}"${i===selIdx?" selected":""}>${a.label} — ${pct}%</option>`;
+  }).join("");
+  const resolved=["pending"].includes(c.status)?false:true;
+  d.innerHTML=`
+    <div class="card-top">
+      <div class="col-name">${c.column_name||"(whole dataset)"}</div>
+      <span class="status-tag ${c.status}">${c.status.replace("_"," ")}</span>
+    </div>
+    <div class="finding">${c.finding||""}</div>
+    <div class="rec">Recommended: <b>${c.recommendation_label}</b></div>
+    ${c.business_impact?`<div class="impact">${c.business_impact}</div>`:""}
+    <div class="conf">confidence ${(c.confidence*100).toFixed(0)}%</div>
+    <div class="actions">
+      <button class="btn-approve" title="Accept the recommended action" onclick="resolve('${c.id}','approve')">Approve</button>
+      <div class="ovr">
+        <select id="sel-${c.id}" title="Alternative actions PrePro Auto considered">${alts||`<option value="none">none</option>`}</select>
+        <button class="btn-ovr" title="Apply the chosen alternative instead of the recommendation" onclick="overrideCard('${c.id}')">Override</button>
+      </div>
+      <button class="btn-skip" title="Leave this column unchanged" onclick="resolve('${c.id}','skip')">Skip</button>
+    </div>`;
+  return d;
+}
+
+async function resolve(id,kind){
+  try{
+    const body=kind==="approve"?JSON.stringify({}):undefined;
+    const r=await fetch(`${API}/decisions/${id}/${kind}`,{
+      method:"POST",headers:{"Content-Type":"application/json"},body});
+    if(!r.ok)throw new Error("action failed");
+    const card=await r.json();
+    swapCard(card); toast(`Card ${kind}d`);
+  }catch(e){toast(e.message);}
+}
+
+async function overrideCard(id){
+  const action=document.getElementById(`sel-${id}`).value;
+  try{
+    const r=await fetch(`${API}/decisions/${id}/override`,{
+      method:"POST",headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({action,reason:"overridden via UI"})});
+    if(!r.ok)throw new Error("override failed");
+    swapCard(await r.json()); toast(`Overridden → ${action}`);
+  }catch(e){toast(e.message);}
+}
+
+function swapCard(card){
+  const old=document.getElementById(`card-${card.id}`);
+  if(old) old.replaceWith(renderCard(card));
+  refreshSummary();
+}
+
+async function refreshSummary(){
+  if(!JOB)return;
+  const q=await fetch(`${API}/datasets/${JOB}/queue`).then(r=>r.json());
+  renderSummary(q);
+}
+
+async function execStage(stage){
+  if(!confirm(`Execute the ${STAGE_LABELS[stage]||stage} stage? This applies all resolved decisions and writes a new snapshot.`))return;
+  try{
+    const r=await fetch(`${API}/datasets/${JOB}/stages/${stage}/execute`,{method:"POST"});
+    const body=await r.json();
+    if(!r.ok)throw new Error(body.detail||"execute failed");
+    toast(`Applied ${body.applied} · snapshot v${body.snapshot_version}`);
+  }catch(e){toast(e.message);}
+}
+
+// Allow Enter key to load
+document.getElementById("jobId").addEventListener("keydown",e=>{
+  if(e.key==="Enter") loadJob();
+});
+</script>
+</body>
+</html>

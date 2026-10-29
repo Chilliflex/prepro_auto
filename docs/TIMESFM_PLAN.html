@@ -1,0 +1,709 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<!-- Local planning document: open it straight from disk. It makes no network
+     requests (the Sources links open only when clicked). docs/ is not
+     packaged into the wheel or the sdist. -->
+<title>TimesFM Forecast Tab</title>
+<style>
+  :root{
+    --bg:#eef1f5; --paper:#f5f7f9; --card:#ffffff; --ink:#111620; --ink-2:#3d4350;
+    --muted:#5f6878; --line:#dde3ea; --line-strong:#c5cdd7;
+    --teal:#0f766e; --teal-wash:#e3f1ef; --orange:#c2410c; --orange-wash:#fbeadf;
+    --ok:#15803d; --warn:#b45309; --crit:#be123c;
+    --tint-ok:#e6f4ea; --tint-warn:#fef3c7; --tint-crit:#fde8ec; --code-bg:#eaeef3;
+    --display:'Fraunces', Georgia, 'Times New Roman', serif;
+    --sans:'IBM Plex Sans', 'Segoe UI', system-ui, -apple-system, sans-serif;
+    --mono:'IBM Plex Mono', ui-monospace, 'Cascadia Mono', Consolas, monospace;
+  }
+  @media (prefers-color-scheme: dark){
+    :root:not([data-theme="light"]){
+      --bg:#0f1319; --paper:#141920; --card:#1b212b; --ink:#e6e9ef; --ink-2:#c3cad5;
+      --muted:#9aa4b4; --line:#2b333f; --line-strong:#3a4452;
+      --teal:#2dd4bf; --teal-wash:#12302d; --orange:#fb923c; --orange-wash:#3a2414;
+      --ok:#4ade80; --warn:#fbbf24; --crit:#fb7185;
+      --tint-ok:#12301f; --tint-warn:#392e14; --tint-crit:#3a1a22; --code-bg:#232a35;
+    }
+  }
+  :root[data-theme="dark"]{
+    --bg:#0f1319; --paper:#141920; --card:#1b212b; --ink:#e6e9ef; --ink-2:#c3cad5;
+    --muted:#9aa4b4; --line:#2b333f; --line-strong:#3a4452;
+    --teal:#2dd4bf; --teal-wash:#12302d; --orange:#fb923c; --orange-wash:#3a2414;
+    --ok:#4ade80; --warn:#fbbf24; --crit:#fb7185;
+    --tint-ok:#12301f; --tint-warn:#392e14; --tint-crit:#3a1a22; --code-bg:#232a35;
+  }
+
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);
+       font-size:16px;line-height:1.6;padding-inline:20px;padding-block:0 72px}
+  a{color:var(--teal);text-underline-offset:2px}
+  a:focus-visible,summary:focus-visible{outline:2px solid var(--teal);outline-offset:2px;border-radius:3px}
+  code,.mono{font-family:var(--mono);font-size:.86em}
+  code{background:var(--code-bg);padding:.08em .38em;border-radius:4px;overflow-wrap:anywhere}
+
+  .page{max-width:1120px;margin-inline:auto;display:grid;gap:48px;
+        grid-template-columns:minmax(0,1fr)}
+  @media (min-width:1000px){ .page{grid-template-columns:188px minmax(0,1fr)} }
+
+  /* masthead */
+  .mast{grid-column:1/-1;padding-block:48px 28px;border-bottom:1px solid var(--line)}
+  .eyebrow{font-family:var(--mono);font-size:12px;letter-spacing:.12em;text-transform:uppercase;
+           color:var(--muted);margin:0 0 14px}
+  h1{font-family:var(--display);font-weight:600;font-size:clamp(34px,5vw,46px);line-height:1.08;
+     letter-spacing:-.015em;margin:0 0 16px;text-wrap:balance}
+  .dek{font-size:18px;line-height:1.55;color:var(--ink-2);max-width:66ch;margin:0}
+  .meta{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:1px;
+        background:var(--line);border:1px solid var(--line);border-radius:6px;overflow:hidden;
+        margin:28px 0 0}
+  .meta div{background:var(--card);padding:12px 14px}
+  .meta dt{font-family:var(--mono);font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+  .meta dd{margin:3px 0 0;font-size:14.5px;font-weight:500}
+
+  /* contents rail */
+  .toc{display:none}
+  @media (min-width:1000px){
+    .toc{display:block;position:sticky;top:24px;align-self:start;font-size:13.5px}
+    .toc p{font-family:var(--mono);font-size:11px;letter-spacing:.12em;text-transform:uppercase;
+           color:var(--muted);margin:0 0 10px}
+    .toc ol{list-style:none;margin:0;padding:0;display:grid;gap:7px}
+    .toc a{color:var(--ink-2);text-decoration:none}
+    .toc a:hover{color:var(--teal);text-decoration:underline}
+  }
+
+  main{min-width:0}
+  section{padding-block:8px 36px;border-bottom:1px solid var(--line);margin-bottom:36px}
+  section:last-of-type{border-bottom:0}
+  h2{font-family:var(--display);font-weight:600;font-size:27px;line-height:1.2;margin:0 0 6px;
+     letter-spacing:-.01em;text-wrap:balance}
+  .kicker{font-family:var(--mono);font-size:12px;letter-spacing:.1em;text-transform:uppercase;
+          color:var(--teal);margin:0 0 8px}
+  h3{font-size:17px;font-weight:600;margin:28px 0 8px;text-wrap:balance}
+  p,li{max-width:68ch}
+  p{margin:0 0 14px;color:var(--ink-2)}
+  .lead{font-size:17px;color:var(--ink)}
+  ul.plain{margin:0 0 14px;padding-left:20px;color:var(--ink-2)}
+  ul.plain li{margin:0 0 6px}
+
+  /* verdict list: the brief, checked */
+  .verdicts{display:grid;gap:0;border-top:1px solid var(--line);margin-top:18px}
+  .verdict{display:grid;grid-template-columns:minmax(0,1fr);gap:6px 24px;padding:16px 0;
+           border-bottom:1px solid var(--line)}
+  @media (min-width:720px){ .verdict{grid-template-columns:220px minmax(0,1fr)} }
+  .verdict h4{margin:0;font-size:15.5px;font-weight:600;line-height:1.4}
+  .verdict p{margin:0}
+  .chip{display:inline-block;font-family:var(--mono);font-size:11px;font-weight:600;letter-spacing:.06em;
+        text-transform:uppercase;padding:2px 8px;border-radius:3px;margin-top:6px;white-space:nowrap}
+  .chip.ok{background:var(--tint-ok);color:var(--ok)}
+  .chip.warn{background:var(--tint-warn);color:var(--warn)}
+  .chip.crit{background:var(--tint-crit);color:var(--crit)}
+  .chip.mute{background:var(--code-bg);color:var(--ink-2)}
+
+  /* tables */
+  .scroll{overflow-x:auto;margin:16px 0 8px;border:1px solid var(--line);border-radius:6px;background:var(--card)}
+  table{border-collapse:collapse;width:100%;font-size:14.5px;min-width:560px}
+  th,td{text-align:left;vertical-align:top;padding:10px 14px;border-bottom:1px solid var(--line)}
+  thead th{font-family:var(--mono);font-size:11.5px;font-weight:500;letter-spacing:.08em;text-transform:uppercase;
+           color:var(--muted);background:var(--paper)}
+  tbody tr:last-child td{border-bottom:0}
+  td.num,th.num{font-variant-numeric:tabular-nums;white-space:nowrap}
+  td .sub{display:block;color:var(--muted);font-size:13px;margin-top:2px}
+  tr.pick td:first-child{font-weight:600}
+
+  /* callout: used once or twice, where a fact changes a decision */
+  .note{background:var(--orange-wash);border-radius:6px;padding:14px 16px;margin:18px 0;max-width:72ch}
+  .note b.lab{display:block;font-family:var(--mono);font-size:11.5px;letter-spacing:.1em;text-transform:uppercase;
+              color:var(--orange);margin-bottom:4px}
+  .note p{color:var(--ink);margin:0}
+  .note.teal{background:var(--teal-wash)}
+  .note.teal b.lab{color:var(--teal)}
+
+  /* figures */
+  figure{margin:20px 0 10px}
+  .fig{overflow-x:auto;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:18px 14px 10px}
+  .fig svg{display:block;width:100%;height:auto;color:var(--ink)}
+  figcaption{font-size:13.5px;color:var(--muted);margin-top:10px;max-width:72ch}
+
+  /* code blocks */
+  pre{background:var(--code-bg);border-radius:6px;padding:14px 16px;overflow-x:auto;margin:14px 0;
+      font-family:var(--mono);font-size:13px;line-height:1.55;color:var(--ink)}
+  pre code{background:none;padding:0;font-size:inherit}
+
+  /* phases: a real sequence, so they are numbered */
+  .phase{display:grid;grid-template-columns:minmax(0,1fr);gap:4px 22px;padding:22px 0;border-top:1px solid var(--line)}
+  @media (min-width:720px){ .phase{grid-template-columns:72px minmax(0,1fr)} }
+  .phase .num{font-family:var(--display);font-size:34px;line-height:1;color:var(--teal);font-weight:600}
+  .phase h3{margin:0 0 6px}
+  .phase dl{display:grid;grid-template-columns:minmax(0,1fr);gap:2px 16px;margin:10px 0 0;font-size:14.5px}
+  @media (min-width:720px){ .phase dl{grid-template-columns:118px minmax(0,1fr)} }
+  .phase dt{font-family:var(--mono);font-size:11.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);padding-top:3px}
+  .phase dd{margin:0 0 8px;color:var(--ink-2)}
+
+  .sources{font-size:13.5px;color:var(--muted)}
+  .sources li{margin-bottom:4px}
+
+  @media (prefers-reduced-motion: reduce){ *{scroll-behavior:auto!important} }
+</style>
+</head>
+<body>
+<div class="page">
+  <header class="mast">
+    <p class="eyebrow">PrePro Auto · architecture plan · F1–F5 implemented (2026-09-17), F6 open</p>
+    <h1>TimesFM Forecast Tab</h1>
+    <p class="dek">Zero-shot forecasting on the cleaned time series, inside the Transform section: no feature
+      engineering, no tuning, nothing fit. The frozen TimesFM 2.5 model reads the target's own history and
+      forecasts it, and every result is scored against persistence on windows the model never saw, before
+      anyone relies on it.</p>
+    <dl class="meta">
+      <div><dt>Model</dt><dd>TimesFM 2.5 · 200M · Apache-2.0</dd></div>
+      <div><dt>Lives in</dt><dd>Step 7 · Train — its own card, before the custom-model card (moved from Transform on request)</dd></div>
+      <div><dt>Install</dt><dd><code>prepro-auto[timesfm]</code></dd></div>
+      <div><dt>Status</dt><dd>Built and tested; measured on a 6-thread CPU: ~9 s per run at H=96</dd></div>
+    </dl>
+  </header>
+
+  <nav class="toc" aria-label="Contents">
+    <p>Contents</p>
+    <ol>
+      <li><a href="#brief">The brief, checked</a></li>
+      <li><a href="#model">Why 2.5, not 3.0</a></li>
+      <li><a href="#architecture">Architecture</a></li>
+      <li><a href="#contract">What it reads and refuses</a></li>
+      <li><a href="#evaluation">Scoring without a split</a></li>
+      <li><a href="#tab">The tab</a></li>
+      <li><a href="#runtime">Runtime and install</a></li>
+      <li><a href="#api">API</a></li>
+      <li><a href="#phases">Build phases</a></li>
+      <li><a href="#risks">Risks</a></li>
+    </ol>
+  </nav>
+
+  <main>
+    <section id="brief">
+      <p class="kicker">Before anything is built</p>
+      <h2>The brief, checked</h2>
+      <p class="lead">Most of the request holds as stated. One part holds only with a condition, and one
+        tempting extension is rejected.</p>
+      <div class="verdicts">
+        <div class="verdict">
+          <div><h4>No feature engineering</h4><span class="chip ok">Holds</span></div>
+          <p>TimesFM forecasts the target from its own past values. No lags, calendar columns or rolling
+            windows are built, and the Features stage is not required.</p>
+        </div>
+        <div class="verdict">
+          <div><h4>No hyperparameter tuning</h4><span class="chip ok">Holds</span></div>
+          <p>One configuration, fixed per installation and printed on every result. The tab has no model
+            settings to adjust. The horizon is an input you choose for your own needs (96 blocks for day-ahead
+            at 15&nbsp;min); it is not a setting to optimise, and changing it re-runs the scoring.</p>
+        </div>
+        <div class="verdict">
+          <div><h4>No training split</h4><span class="chip warn">Holds, with one condition</span></div>
+          <p>Nothing is fit, so nothing needs a training partition. But an unscored forecast is a guess, and
+            at short lead times on wind, persistence is hard to beat. So the tab still holds back the most
+            recent windows, forecasts each one from the history before it, and reports skill against
+            persistence and seasonal-naive. That costs one batched inference call, not a fit.</p>
+        </div>
+        <div class="verdict">
+          <div><h4>“Training” TimesFM</h4><span class="chip mute">It is inference</span></div>
+          <p>The weights stay frozen. Fine-tuning exists (LoRA via PEFT), but it brings the split and the
+            tuning straight back, which is the opposite of this brief, so it is out of scope.</p>
+        </div>
+        <div class="verdict">
+          <div><h4>Writing forecasts into the cleaned dataset</h4><span class="chip crit">Rejected</span></div>
+          <p>Forecast rows are future timestamps with no measurement behind them. Merged into the table, a
+            later Step&nbsp;7 run would train on predictions as if they were meter readings. Forecasts go to a
+            PREDICTED-marked export and to the existing forecast store instead, and the dataset is never touched.</p>
+        </div>
+      </div>
+    </section>
+
+    <section id="model">
+      <p class="kicker">Model choice</p>
+      <h2>Why 2.5, not 3.0</h2>
+      <p>TimesFM 3.0 shipped on 31 August 2026 and is the stronger model on paper: it is natively multivariate
+        and takes covariates such as weather. It cannot be the default here, because of its licence.</p>
+      <div class="note">
+        <b class="lab">Licence</b>
+        <p>The 3.0 weights are released under the TimesFM Non-Commercial License v1.0, which the project README
+          describes as non-commercial, non-production use only. A forecast that feeds a plant's schedule is
+          production use. TimesFM 2.5 is Apache-2.0.</p>
+      </div>
+      <div class="scroll">
+        <table>
+          <thead><tr><th></th><th>TimesFM 2.5</th><th>TimesFM 3.0</th></tr></thead>
+          <tbody>
+            <tr><td>Weights licence</td><td>Apache-2.0</td><td>Non-commercial, non-production</td></tr>
+            <tr><td>Parameters</td><td class="num">200M · ~800&nbsp;MB on disk</td><td class="num">330M</td></tr>
+            <tr><td>Context</td><td class="num">up to 16,384 points<span class="sub">170.7 days of 15-min blocks</span></td><td>not stated on the model card</td></tr>
+            <tr><td>Horizon</td><td class="num">up to 1,000 steps<span class="sub">with the continuous quantile head</span></td><td>not stated on the model card</td></tr>
+            <tr><td>Covariates</td><td>Through XReg (an in-context linear regression), which needs the <code>[xreg]</code> extra and JAX with CUDA</td><td>Native: past-only and past-and-future</td></tr>
+            <tr><td>Quantiles</td><td>q10 to q90, plus the mean</td><td>q10 to q90</td></tr>
+            <tr class="pick"><td>Role here</td><td>Default, and the only model that issues forecasts</td><td>Later: evaluation only, behind an explicit licence switch</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>The current <code>timesfm</code> package (3.0.2) still exports the 2.5 classes, so the extra pins
+        <code>timesfm[torch]&gt;=2.0.2,&lt;4</code>, and the adapter checks at start-up that
+        <code>TimesFM_2p5_200M_torch</code> is present rather than falling back to whatever loads.</p>
+    </section>
+
+    <section id="architecture">
+      <p class="kicker">How it fits</p>
+      <h2>Architecture</h2>
+      <p>The tab calls a new service that runs in a background thread, the same local-first way the forecast
+        scheduler already works. The service depends on a small <em>model port</em>, never on TimesFM
+        directly, so the whole pipeline runs and is tested without the 800&nbsp;MB model or PyTorch installed.</p>
+      <figure>
+        <div class="fig">
+          <svg viewBox="0 0 960 562" style="min-width:760px" role="img"
+               aria-label="Request path from the Forecast tab through routes to a forecast service, which runs readiness checks, builds the series, cuts backtest windows whose contexts end before each window starts, calls a model port implemented by the TimesFM 2.5 adapter or a test fake, scores against baselines, stores a run, and offers export, issue or discard."
+               font-family="IBM Plex Sans, Segoe UI, system-ui, sans-serif">
+            <defs>
+              <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                <path d="M0,0 L10,5 L0,10 z" fill="currentColor"/>
+              </marker>
+              <marker id="aht" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                <path d="M0,0 L10,5 L0,10 z" style="fill:var(--teal)"/>
+              </marker>
+            </defs>
+
+            <!-- row 1: the request -->
+            <g fill="none" stroke="currentColor" stroke-width="1.3">
+              <rect x="20" y="30" width="170" height="56" rx="6"/>
+              <rect x="262" y="30" width="180" height="56" rx="6"/>
+              <rect x="514" y="30" width="190" height="56" rx="6"/>
+              <rect x="776" y="24" width="164" height="24" rx="4"/>
+              <rect x="776" y="54" width="164" height="24" rx="4"/>
+              <rect x="776" y="84" width="164" height="24" rx="4"/>
+            </g>
+            <g fill="currentColor" font-size="13" font-weight="600" text-anchor="middle">
+              <text x="105" y="54">Forecast tab</text>
+              <text x="352" y="54">Foundation routes</text>
+              <text x="609" y="54">Forecast service</text>
+            </g>
+            <g style="fill:var(--muted)" font-size="11" text-anchor="middle" font-family="IBM Plex Mono, Consolas, monospace">
+              <text x="105" y="73">Transform section</text>
+              <text x="352" y="73">routes/foundation.py</text>
+              <text x="609" y="73">one run at a time</text>
+              <text x="858" y="40" style="fill:currentColor">job.ts_meta</text>
+              <text x="858" y="70" style="fill:currentColor">snapshot, MW units</text>
+              <text x="858" y="100" style="fill:currentColor">TransformationLog</text>
+              <text x="226" y="50">POST /runs</text>
+              <text x="478" y="50">start</text>
+              <text x="741" y="58">reads</text>
+              <text x="352" y="126">worker thread</text>
+            </g>
+            <g fill="none" stroke="currentColor" stroke-width="1.3">
+              <line x1="190" y1="58" x2="258" y2="58" marker-end="url(#ah)"/>
+              <line x1="442" y1="58" x2="510" y2="58" marker-end="url(#ah)"/>
+              <line x1="776" y1="66" x2="708" y2="66" marker-end="url(#ah)"/>
+              <path d="M609,86 V132 H94 V166" marker-end="url(#ah)"/>
+            </g>
+
+            <!-- row 2: the pipeline -->
+            <g fill="none" stroke="currentColor" stroke-width="1.3">
+              <rect x="20" y="170" width="148" height="60" rx="6"/>
+              <rect x="213" y="170" width="148" height="60" rx="6"/>
+              <rect x="406" y="170" width="148" height="60" rx="6"/>
+              <rect x="599" y="170" width="148" height="60" rx="6" stroke-width="2"/>
+              <rect x="792" y="170" width="148" height="60" rx="6"/>
+              <line x1="168" y1="200" x2="209" y2="200" marker-end="url(#ah)"/>
+              <line x1="361" y1="200" x2="402" y2="200" marker-end="url(#ah)"/>
+              <line x1="747" y1="200" x2="788" y2="200" marker-end="url(#ah)"/>
+            </g>
+            <line x1="554" y1="200" x2="595" y2="200" stroke-width="2" style="stroke:var(--teal)" marker-end="url(#aht)"/>
+            <line x1="576" y1="206" x2="576" y2="250" stroke-width="1.3" stroke-dasharray="3 3" style="stroke:var(--teal)"/>
+            <text x="576" y="266" font-size="12" font-weight="600" text-anchor="middle" style="fill:var(--teal)">contexts end before origin</text>
+            <g fill="currentColor" font-size="13" font-weight="600" text-anchor="middle">
+              <text x="94" y="195">Readiness</text>
+              <text x="287" y="195">Series</text>
+              <text x="480" y="195">Windows</text>
+              <text x="673" y="195">Model port</text>
+              <text x="866" y="195">Scoring</text>
+            </g>
+            <g style="fill:var(--muted)" font-size="11" text-anchor="middle" font-family="IBM Plex Mono, Consolas, monospace">
+              <text x="94" y="214">refuses with reason</text>
+              <text x="287" y="214">MW units · flags</text>
+              <text x="480" y="214">8 held back + final</text>
+              <text x="673" y="214">forecast(ctx, H)</text>
+              <text x="866" y="214">vs persistence</text>
+            </g>
+
+            <!-- row 3: refusal, model implementations, outputs -->
+            <g fill="none" stroke="currentColor" stroke-width="1.3">
+              <rect x="20" y="318" width="190" height="50" rx="6"/>
+              <line x1="94" y1="230" x2="94" y2="314" marker-end="url(#ah)"/>
+              <rect x="290" y="318" width="150" height="44" rx="6"/>
+              <path d="M365,318 V286 H672 V234" stroke-dasharray="5 4" marker-end="url(#ah)"/>
+              <rect x="460" y="300" width="280" height="172" rx="8" stroke-dasharray="6 5"/>
+              <rect x="476" y="320" width="248" height="50" rx="6"/>
+              <rect x="476" y="388" width="248" height="44" rx="6"/>
+              <line x1="700" y1="320" x2="700" y2="234" marker-end="url(#ah)"/>
+              <line x1="600" y1="388" x2="600" y2="374" marker-end="url(#ah)"/>
+              <line x1="866" y1="230" x2="866" y2="296" marker-end="url(#ah)"/>
+              <rect x="792" y="300" width="148" height="50" rx="6"/>
+              <line x1="866" y1="350" x2="866" y2="368" marker-end="url(#ah)"/>
+              <rect x="792" y="372" width="148" height="50" rx="6"/>
+              <path d="M866,422 V492 H545"/>
+              <line x1="545" y1="492" x2="545" y2="506" marker-end="url(#ah)"/>
+              <line x1="707" y1="492" x2="707" y2="506" marker-end="url(#ah)"/>
+              <line x1="866" y1="492" x2="866" y2="506" marker-end="url(#ah)"/>
+              <rect x="470" y="510" width="150" height="44" rx="6"/>
+              <rect x="632" y="510" width="150" height="44" rx="6"/>
+              <rect x="794" y="510" width="146" height="44" rx="6"/>
+            </g>
+            <g fill="currentColor" font-size="13" font-weight="600" text-anchor="middle">
+              <text x="115" y="339">Refusal, not a guess</text>
+              <text x="365" y="337">FakeModel</text>
+              <text x="600" y="341">TimesFM 2.5 adapter</text>
+              <text x="600" y="407">Hugging Face cache</text>
+              <text x="866" y="321">FoundationRun</text>
+              <text x="866" y="393">Result card</text>
+              <text x="545" y="529">Export CSV</text>
+              <text x="707" y="529">Issue forecast</text>
+              <text x="867" y="529">Discard run</text>
+            </g>
+            <g style="fill:var(--muted)" font-size="11" text-anchor="middle" font-family="IBM Plex Mono, Consolas, monospace">
+              <text x="115" y="357">names the failing number</text>
+              <text x="365" y="354">no torch needed</text>
+              <text x="600" y="359">lazy import · pinned revision</text>
+              <text x="600" y="424">~800 MB · loaded once</text>
+              <text x="866" y="339">row + result JSON</text>
+              <text x="866" y="411">polls GET /runs/{id}</text>
+              <text x="545" y="546">marked PREDICTED</text>
+              <text x="707" y="546">→ forecast store</text>
+              <text x="867" y="546">nothing kept</text>
+              <text x="102" y="280" text-anchor="start">if a check fails</text>
+              <text x="372" y="306" text-anchor="start">tests only</text>
+              <text x="708" y="290" text-anchor="start">implements</text>
+              <text x="858" y="268" text-anchor="end">saves</text>
+              <text x="474" y="462" text-anchor="start">optional extra · prepro-auto[timesfm]</text>
+              <text x="458" y="496" text-anchor="end">your call</text>
+            </g>
+          </svg>
+        </div>
+        <figcaption>The request path, the scoring pipeline, and where the model plugs in. The rule the design
+          protects is the teal edge: every backtest context ends before its window starts, so no forecast is
+          scored against data it has already seen. The dashed boundary is the optional install. The dashed
+          line is the test double that stands in for it.</figcaption>
+      </figure>
+
+      <h3>Components</h3>
+      <div class="scroll">
+        <table>
+          <thead><tr><th>File</th><th>What it owns</th><th>Status</th></tr></thead>
+          <tbody>
+            <tr><td><code>app/foundation/port.py</code></td><td>The <code>ForecastModel</code> protocol, <code>forecast(contexts, horizon) → (p50, q10…q90)</code>, and <code>ModelUnavailable(reason)</code>. Nothing else imports TimesFM.</td><td>new</td></tr>
+            <tr><td><code>app/foundation/windows.py</code></td><td>Pure functions: backtest origins, contexts cut to end before each origin, gap counts, and the scoring mask built from the <code>__was_imputed</code>, <code>__was_replaced</code> and <code>__was_masked</code> flags the time-series cleaners already write.</td><td>new</td></tr>
+            <tr><td><code>app/foundation/scoring.py</code></td><td>MAE and RMSE, pooled and per lead time; persistence and seasonal-naive on the same windows; skill with the exact formula and wording in <code>app/ml/forecast.py</code>; measured q10–q90 coverage.</td><td>new</td></tr>
+            <tr><td><code>app/foundation/timesfm_adapter.py</code></td><td>Lazy import, one model per process behind a lock, pinned revision, offline mode, the horizon check the library does not do, and the quantile mapping (output index 0 is the mean, 1–9 are q10–q90).</td><td>new</td></tr>
+            <tr><td><code>app/services/foundation_forecast_service.py</code></td><td>Readiness, the units guard, the run worker, result storage, export and issue.</td><td>new</td></tr>
+            <tr><td><code>app/models/foundation_run.py</code></td><td>One row per run: job, data version, target, horizon, model and revision, config, status, progress, result key.</td><td>new</td></tr>
+            <tr><td><code>app/api/routes/foundation.py</code></td><td>The routes listed under API, registered in <code>app/api/router.py</code> beside <code>forecasts.router</code>.</td><td>new</td></tr>
+            <tr><td><code>app/core/config.py</code></td><td><code>TIMESFM_MODEL_ID</code>, <code>TIMESFM_REVISION</code>, <code>TIMESFM_CACHE_DIR</code>, <code>TIMESFM_OFFLINE</code>, <code>TIMESFM_COMPILE</code>, <code>TIMESFM_MAX_CONTEXT</code>, <code>TIMESFM_ALLOW_NONCOMMERCIAL</code>.</td><td>changed</td></tr>
+            <tr><td><code>app/services/forecast_service.py</code></td><td><code>issue_foundation_forecast()</code> writes ordinary <code>ForecastRecord</code> rows, so reconcile and accuracy work unchanged.</td><td>changed</td></tr>
+            <tr><td><code>app/services/template_service.py</code></td><td><code>forecast:latest</code> also orders foundation runs, so deliverable templates pick them up.</td><td>changed</td></tr>
+            <tr><td><code>app/web/workbench.html</code></td><td>The Forecast · TimesFM tab: readiness card, progress, results, decision row.</td><td>changed</td></tr>
+            <tr><td><code>pyproject.toml</code></td><td><code>timesfm = ["timesfm[torch]&gt;=2.0.2,&lt;4"]</code></td><td>changed</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="contract">
+      <p class="kicker">Readiness</p>
+      <h2>What it reads, and what it refuses</h2>
+      <p>Every check runs before the model is loaded, and a failure names the number that failed. Two of
+        these guard against silent behaviour in the model itself: TimesFM drops leading missing values and
+        linearly interpolates the rest without saying so, and it does not reject a horizon longer than it was
+        configured for. The service counts both first.</p>
+      <div class="scroll">
+        <table>
+          <thead><tr><th>Check</th><th>Passes when</th><th>If it fails</th></tr></thead>
+          <tbody>
+            <tr><td>Dataset type</td><td><code>dataset_type</code> is <code>time_series</code></td><td>The tab explains it needs a time-series upload</td></tr>
+            <tr><td>Time column</td><td><code>ts_meta.time_column</code> is set and is datetime in the data</td><td>“Execute the Time Index stage first”</td></tr>
+            <tr><td>Step size</td><td><code>ts_meta.freq_seconds</code> exists</td><td>Refused: an irregular series has no step to forecast in</td></tr>
+            <tr><td>Target</td><td>Numeric, and not one of the <code>__was_*</code> flag columns</td><td>Lists the numeric columns that qualify</td></tr>
+            <tr><td>History</td><td class="num">≥ 8 × H + 32 points<span class="sub">day-ahead at 15&nbsp;min: 800 points, 8.3 days</span></td><td>Runs with 3 to 7 windows and labels the estimate thin; refuses below 3</td></tr>
+            <tr><td>Gaps in the context</td><td>≤ 5% missing, and no gap longer than 1&nbsp;hour</td><td>Refused, with the gap's start and length. Both limits are judgement calls and are printed with every result.</td></tr>
+            <tr><td>Units</td><td>No <code>scale_*</code>, log, Box-Cox or Yeo-Johnson step is logged on the target</td><td>Uses the snapshot just before that step and says so: “forecasting v3, before <code>scale_standard</code> at v4”</td></tr>
+            <tr><td>Filled values</td><td><em>Not a refusal.</em> Cells flagged <code>__was_imputed</code>, <code>__was_replaced</code> or <code>__was_masked</code> stay in the context but are left out of the scoring</td><td>Counted on the result. Without flags, the result says the scoring includes any filled values.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>The units check matters more than it looks. The cleaning stages may z-score the target. A forecast in
+        z-units scored in z-units is internally consistent and useless for a schedule, so the tab always
+        forecasts in the units the plant reports.</p>
+    </section>
+
+    <section id="evaluation">
+      <p class="kicker">Evaluation</p>
+      <h2>Scoring without a training split</h2>
+      <p>Nothing is fit and no setting is picked by looking at a score, so every held-back window is a genuine
+        out-of-sample test. That stays true only while the configuration is fixed, which is why the tab offers
+        no model settings at all.</p>
+      <figure>
+        <div class="fig">
+          <svg viewBox="0 0 960 170" style="min-width:680px" role="img"
+               aria-label="Timeline: the eight most recent windows are held back; the sixth window is forecast from a context that ends exactly at its origin, so the seventh and eighth windows are not in its context; the final forecast starts where the data ends and has no actuals yet."
+               font-family="IBM Plex Sans, Segoe UI, system-ui, sans-serif">
+            <rect x="20" y="62" width="840" height="34" rx="3" style="fill:var(--code-bg)"/>
+            <g style="fill:var(--teal-wash);stroke:var(--teal)" stroke-width="1.2">
+              <rect x="540" y="62" width="40" height="34"/>
+              <rect x="580" y="62" width="40" height="34"/>
+              <rect x="620" y="62" width="40" height="34"/>
+              <rect x="660" y="62" width="40" height="34"/>
+              <rect x="700" y="62" width="40" height="34"/>
+              <rect x="740" y="62" width="40" height="34" stroke-width="2.4"/>
+              <rect x="780" y="62" width="40" height="34"/>
+              <rect x="820" y="62" width="40" height="34"/>
+            </g>
+            <rect x="864" y="62" width="76" height="34" rx="3" fill="none" stroke="currentColor" stroke-width="1.2" stroke-dasharray="5 4"/>
+            <g fill="currentColor" font-size="11" text-anchor="middle" font-family="IBM Plex Mono, Consolas, monospace">
+              <text x="560" y="83">W1</text><text x="600" y="83">W2</text><text x="640" y="83">W3</text>
+              <text x="680" y="83">W4</text><text x="720" y="83">W5</text>
+              <text x="760" y="83" font-weight="600">W6</text>
+              <text x="800" y="83">W7</text><text x="840" y="83">W8</text>
+            </g>
+            <line x1="740" y1="52" x2="740" y2="130" stroke-width="2" style="stroke:var(--teal)"/>
+            <g fill="none" stroke="currentColor" stroke-width="1.3">
+              <line x1="300" y1="124" x2="738" y2="124"/>
+              <line x1="300" y1="118" x2="300" y2="130"/>
+            </g>
+            <g font-size="12" text-anchor="middle">
+              <text x="700" y="46" fill="currentColor" font-weight="600">8 held-back windows, H steps each</text>
+              <text x="902" y="46" fill="currentColor" font-weight="600">final forecast</text>
+              <text x="740" y="150" font-weight="600" style="fill:var(--teal)">W6 origin</text>
+              <text x="520" y="150" style="fill:var(--muted)">context: the latest points before W6's origin</text>
+              <text x="820" y="114" style="fill:var(--muted)">not in W6's context</text>
+              <text x="902" y="114" style="fill:var(--muted)">no actuals yet</text>
+              <text x="20" y="114" text-anchor="start" style="fill:var(--muted)">start of history</text>
+            </g>
+          </svg>
+        </div>
+        <figcaption>W6 shown. Each window is forecast from a context that stops at its own origin, so later
+          windows never leak into an earlier forecast. Earlier windows are part of the history for later ones,
+          exactly as they would be in operation. The final forecast has nothing to be scored against until the
+          forecast store reconciles it with real readings.</figcaption>
+      </figure>
+
+      <h3>What every result reports</h3>
+      <div class="scroll">
+        <table>
+          <thead><tr><th>Measure</th><th>Definition</th></tr></thead>
+          <tbody>
+            <tr><td>MAE, RMSE</td><td>Over every scored point in the held-back windows, in the target's own units (for example MWh per block)</td></tr>
+            <tr><td>Error by lead time</td><td>MAE at lead 1, 2, … H. This curve shows where TimesFM starts to beat persistence, if it does.</td></tr>
+            <tr><td>Persistence</td><td>The last observed value before the origin, held flat across the window</td></tr>
+            <tr><td>Seasonal-naive</td><td>ŷ(t+h) = y(t+h−m·⌈h/m⌉), with m = 86,400&nbsp;s ÷ step (96 at 15&nbsp;min). Skipped, with a note, when a day is not a whole number of steps.</td></tr>
+            <tr><td>Skill</td><td>1 − error<sub>TimesFM</sub> ÷ error<sub>baseline</sub>, per baseline and per metric: the same formula and wording Step&nbsp;7 uses. Negative skill is reported as negative.</td></tr>
+            <tr><td>Interval coverage</td><td>Share of scored actuals inside q10–q90, shown next to the nominal 80%. The coverage is measured, not assumed.</td></tr>
+            <tr><td>Counts</td><td>Windows, scored points, points left out as filled, gaps the model would interpolate, data version, model revision, config</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="note teal">
+        <b class="lab">Not compared with a Step 7 champion</b>
+        <p>The held-back windows are the most recent data, which is the stretch Step&nbsp;7 seals as its test set.
+          Setting TimesFM's backtest beside a champion's single test read and keeping the winner would be choosing
+          a model on test data. So this tab never shows that comparison. Phase F6 brings TimesFM into Step&nbsp;7
+          as a candidate scored on the walk-forward CV folds, with the same gap, where the choice is legitimate.</p>
+      </div>
+    </section>
+
+    <section id="tab">
+      <p class="kicker">Interface</p>
+      <h2>The Forecast · TimesFM tab</h2>
+      <p>A seventh tab in Transform, after Dashboard and Data drift. On a tabular dataset it stays visible but
+        disabled, with a one-line reason.</p>
+      <div class="scroll">
+        <table>
+          <thead><tr><th>State</th><th>What the panel shows</th></tr></thead>
+          <tbody>
+            <tr><td>Inputs</td><td>Target column (numeric columns only) and horizon in steps, with the duration worked out from the detected step: “96 steps = 24&nbsp;h at 15&nbsp;min”. Nothing else.</td></tr>
+            <tr><td>Readiness</td><td>Each check from the readiness table, pass or fail, with its number. The run button stays disabled until they all pass.</td></tr>
+            <tr><td>Running</td><td>Progress read from the run row: downloading weights (first run only) → loading → backtest → final forecast. Leaving the tab does not stop the run.</td></tr>
+            <tr><td>Result</td><td>Scores for TimesFM, persistence and seasonal-naive (MAE, RMSE, skill); coverage beside the nominal 80%; error by lead time; and the forecast chart: history tail, median, q10–q90 band, with the held-back windows drawn over their actuals.</td></tr>
+            <tr><td>Decision</td><td><code>Download forecast CSV</code> · <code>Issue to forecast store</code> · <code>✕ Discard run</code>. This is the same approve-or-decline row the Expression tab uses, and none of the three touches the dataset.</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>Charts use the vendored Plotly basic bundle: <code>scatter</code> traces with <code>fill: "tonexty"</code>
+        for the band, both of which that bundle registers. Colours come from the validated <code>--chart-*</code>
+        tokens, so the charts read correctly in both themes.</p>
+    </section>
+
+    <section id="runtime">
+      <p class="kicker">Operations</p>
+      <h2>Runtime and install</h2>
+      <pre><code>pip install "prepro-auto[timesfm]"     # adds timesfm[torch] and PyTorch
+# First run: google/timesfm-2.5-200m-pytorch (~800 MB) is fetched into the Hugging Face cache</code></pre>
+      <div class="scroll">
+        <table>
+          <thead><tr><th>Concern</th><th>Decision</th></tr></thead>
+          <tbody>
+            <tr><td>Weights</td><td>Fetched once. <code>TIMESFM_REVISION</code> pins a commit, so a checkpoint update can never change forecasts silently. The revision is written into every result and export.</td></tr>
+            <tr><td>Offline plants</td><td>On a connected machine, run <code>huggingface-cli download google/timesfm-2.5-200m-pytorch --revision &lt;sha&gt;</code>, copy the cache across, and set <code>TIMESFM_OFFLINE=1</code>. The model then loads with <code>local_files_only=True</code>.</td></tr>
+            <tr><td>Device</td><td>The library uses CUDA when it is available, otherwise the CPU. The result records which one ran.</td></tr>
+            <tr><td><code>torch.compile</code></td><td>Off here by default (<code>TIMESFM_COMPILE=0</code>), although the library turns it on. On Windows it needs a C++ compiler toolchain, and the compile cost is paid on the first call. F3 measures whether it helps.</td></tr>
+            <tr><td>Memory</td><td>About 1.5&nbsp;GB of RAM once loaded. Before loading, the service checks free RAM with psutil, already a core dependency. It refuses below 2.5&nbsp;GB and quotes both numbers.</td></tr>
+            <tr><td>Context length</td><td class="num"><code>TIMESFM_MAX_CONTEXT</code>, fixed per installation: 16,384 on GPU, 4,096 on CPU<span class="sub">4,096 points at 15&nbsp;min is 42.7 days, a judgement call. Issued forecasts use the value the backtest used.</span></td></tr>
+            <tr><td>Batching</td><td>All held-back windows and the final forecast go through one <code>forecast()</code> call: one batched pass, not nine.</td></tr>
+            <tr><td>Concurrency</td><td>One run at a time per process. The model loads once and stays in memory. A second request waits and shows its place in the queue.</td></tr>
+            <tr><td>Speed</td><td>Not promised by this plan. F3 times real 15-minute data on CPU and GPU and records the numbers here.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="api">
+      <p class="kicker">Interface contract</p>
+      <h2>API</h2>
+      <p>Everything the tab does goes through these routes, so the notebook bridge and scripts get exactly the
+        same behaviour.</p>
+      <div class="scroll">
+        <table>
+          <thead><tr><th>Route</th><th>Does</th></tr></thead>
+          <tbody>
+            <tr><td><code>GET /foundation/timesfm/status</code></td><td>Installed or not, with the reason; package and torch versions; device; whether the pinned weights are cached; licence</td></tr>
+            <tr><td><code>POST /datasets/{job_id}/foundation/timesfm/check</code></td><td>The readiness report. Read-only, and never loads the model.</td></tr>
+            <tr><td><code>POST /datasets/{job_id}/foundation/timesfm/runs</code></td><td>Body <code>{target, horizon_steps}</code>. Returns 202 with a <code>run_id</code>.</td></tr>
+            <tr><td><code>GET …/runs/{run_id}</code></td><td>Status, progress, and the result once it finishes</td></tr>
+            <tr><td><code>GET …/runs/{run_id}/export?fmt=csv</code></td><td>Forecast CSV with <code>#</code> manifest header lines. Every value column is marked PREDICTED.</td></tr>
+            <tr><td><code>POST …/runs/{run_id}/issue</code></td><td>Writes <code>ForecastRecord</code> rows. Issuing the same issue time twice does nothing.</td></tr>
+            <tr><td><code>DELETE …/runs/{run_id}</code></td><td>Discards the run and its stored result</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section id="phases">
+      <p class="kicker">Delivery</p>
+      <h2>Build phases</h2>
+      <p>Each phase ships with its tests and leaves the suite green. F1 and F2 need no PyTorch at all, so the
+        design is proven before the heavy dependency arrives.</p>
+
+      <div class="phase">
+        <div class="num">F1</div>
+        <div>
+          <h3>The port, the windows, the scoring</h3>
+          <dl>
+            <dt>Builds</dt><dd><code>port.py</code>, <code>windows.py</code>, <code>scoring.py</code>, and a <code>FakeModel</code> that returns seasonal-naive forecasts.</dd>
+            <dt>Tests</dt><dd>A recording fake asserts that every context ends before its window's origin. Windows never overlap. Persistence, seasonal-naive and coverage match hand-computed values, and skill matches <code>app/ml/forecast.py</code> exactly.</dd>
+            <dt>Done when</dt><dd>The pure suite passes on a machine without torch.</dd>
+          </dl>
+        </div>
+      </div>
+
+      <div class="phase">
+        <div class="num">F2</div>
+        <div>
+          <h3>Readiness, units, and the run</h3>
+          <dl>
+            <dt>Builds</dt><dd>The service, the readiness checks, the units guard (TransformationLog → the snapshot before scaling), filled-value masking, the <code>FoundationRun</code> table, the worker thread, stored results.</dd>
+            <dt>Tests</dt><dd>A synthetic 15-minute series with gaps, filled cells and a scaling step, run end to end through the API with the fake.</dd>
+            <dt>Done when</dt><dd>Every refusal names its number, and a z-scored target is forecast in MW from the right snapshot.</dd>
+          </dl>
+        </div>
+      </div>
+
+      <div class="phase">
+        <div class="num">F3</div>
+        <div>
+          <h3>The TimesFM 2.5 adapter</h3>
+          <dl>
+            <dt>Builds</dt><dd><code>timesfm_adapter.py</code>, the <code>[timesfm]</code> extra, settings, the status route, horizon validation, quantile mapping, the pinned revision, offline loading.</dd>
+            <dt>Tests</dt><dd>A live test that is skipped unless <code>PREPRO_RUN_TIMESFM=1</code> is set and the extra is installed. It checks output shape, quantile ordering, no NaN in the output, and a recorded revision.</dd>
+            <dt>Done when</dt><dd>One real run on 15-minute plant data succeeds, with CPU and GPU timings measured and written back into this plan.</dd>
+          </dl>
+        </div>
+      </div>
+
+      <div class="phase">
+        <div class="num">F4</div>
+        <div>
+          <h3>The tab</h3>
+          <dl>
+            <dt>Builds</dt><dd>The Transform tab, readiness card, progress, results table, both charts, the decision row, and the disabled state for tabular jobs.</dd>
+            <dt>Tests</dt><dd>Node UI checks in the style of <code>tests/ui/</code>: the real renderers run against fixture results, negative skill renders as negative, and the dataset is never offered as a destination.</dd>
+            <dt>Done when</dt><dd>Both themes pass the contrast checks, and a run can be started, watched and discarded.</dd>
+          </dl>
+        </div>
+      </div>
+
+      <div class="phase">
+        <div class="num">F5</div>
+        <div>
+          <h3>Outputs</h3>
+          <dl>
+            <dt>Builds</dt><dd>CSV export with the PREDICTED manifest, issuing to the forecast store, and <code>forecast:latest</code> in templates recognising foundation runs.</dd>
+            <dt>Tests</dt><dd>Issue → reconcile → accuracy on the synthetic series; an idempotent re-issue; a template that pulls the TimesFM column.</dd>
+            <dt>Done when</dt><dd>Live skill against persistence, by lead time, appears for TimesFM from real readings.</dd>
+          </dl>
+        </div>
+      </div>
+
+      <div class="phase">
+        <div class="num">F6</div>
+        <div>
+          <h3>TimesFM as a Step 7 candidate <span class="chip mute">optional</span></h3>
+          <dl>
+            <dt>Builds</dt><dd>A zero-fit candidate scored on the same walk-forward folds, with each fold's context ending at its validation start less the purge gap; notebook parity through <code>session</code>.</dd>
+            <dt>Tests</dt><dd>The candidate never reads a test row, and Phase&nbsp;4 selection sees it only through CV scores.</dd>
+            <dt>Done when</dt><dd>TimesFM can win or lose the champion slot fairly, and only the champion reads the test set.</dd>
+          </dl>
+        </div>
+      </div>
+
+      <h3>Deliberately left out</h3>
+      <ul class="plain">
+        <li><b>Weather covariates.</b> XReg needs the <code>[xreg]</code> extra, which pulls JAX with CUDA and
+          does not install on Windows. A covariate backtest must also use archived weather <em>forecasts</em>
+          (the existing Open-Meteo <code>archive</code> source), never observed weather, or the model is scored
+          with tomorrow's weather already in hand.</li>
+        <li><b>TimesFM 3.0,</b> later, behind <code>TIMESFM_ALLOW_NONCOMMERCIAL=1</code>: evaluation only, stamped
+          on every output, and never able to issue a forecast.</li>
+        <li><b>Fine-tuning,</b> because it brings back the split and the tuning this brief rules out.</li>
+        <li><b>Celery offload</b> for <code>[hosting]</code> deployments.</li>
+      </ul>
+    </section>
+
+    <section id="risks">
+      <p class="kicker">Open questions</p>
+      <h2>Risks</h2>
+      <ul class="plain">
+        <li>TimesFM may lose to persistence at short lead times on wind. The tab has to report negative skill as
+          plainly as positive.</li>
+        <li>CPU speed is unknown until F3 measures it, so no timing is promised before then.</li>
+        <li>The first run downloads about 800&nbsp;MB, which plant networks and proxies may block. Offline mode
+          is the fallback.</li>
+        <li>PyTorch is far larger than the rest of the install. The extra must never become a core dependency.</li>
+        <li>A future <code>timesfm</code> release could drop the 2.5 classes. The <code>&lt;4</code> pin and the
+          start-up class check turn that into a clear “unavailable” message, instead of quietly loading a model
+          under a different licence.</li>
+        <li>Upstream describes the quantile head as calibrated. Coverage is measured on every run, so a band that
+          is too narrow shows up as a number.</li>
+      </ul>
+
+      <h3>Sources</h3>
+      <ol class="sources">
+        <li><a href="https://github.com/google-research/timesfm">google-research/timesfm README</a>: releases, install extras, licences</li>
+        <li><a href="https://huggingface.co/google/timesfm-2.5-200m-pytorch">TimesFM 2.5 model card</a>: Apache-2.0, usage</li>
+        <li><a href="https://huggingface.co/google/timesfm-3.0-pytorch">TimesFM 3.0 model card</a>: TimesFM Non-Commercial License v1.0</li>
+        <li><a href="https://pypi.org/project/timesfm/">timesfm on PyPI</a>: 3.0.2, extras and release history</li>
+        <li><a href="https://github.com/google-research/timesfm/blob/master/src/timesfm/timesfm_2p5/timesfm_2p5_base.py">2.5 forecast code</a>: missing-value handling, context truncation, patch sizes</li>
+        <li><a href="https://github.com/google-research/timesfm/blob/master/src/timesfm/timesfm_2p5/timesfm_2p5_torch.py">2.5 PyTorch loader</a>: <code>from_pretrained</code> arguments, device, <code>torch.compile</code></li>
+        <li><a href="https://github.com/google-research/timesfm/blob/master/timesfm-forecasting/SKILL.md">TimesFM forecasting notes</a>: memory, quantile layout, covariates</li>
+        <li><a href="https://www.marktechpost.com/2026/08/31/google-ai-releases-timesfm-3-a-330m-parameter-zero-shot-foundation-model-for-multivariate-time-series-forecasting/">TimesFM-3 release report</a>: release date, parameter count</li>
+      </ol>
+      <p class="sources">Integration points checked against the PrePro Auto source on 14 September 2026.</p>
+    </section>
+  </main>
+</div>
+</body>
+</html>

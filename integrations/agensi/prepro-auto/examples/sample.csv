@@ -1,0 +1,11 @@
+id,size,bath,total_sqft,location,price
+1,2,2,1056,Whitefield,39
+2,2,3,1200,Whitefield,51
+3,2,4,1300,Electronic City,62
+4,3,4,1600,Indiranagar,95
+5,3,5,1800,Indiranagar,110
+6,1,1,600,Electronic City,25
+7,2,,1100,Whitefield,45
+8,2,2,1000,,40
+9,4,5,2200,Whitefield,150
+10,3,2,1500,Electronic City,75

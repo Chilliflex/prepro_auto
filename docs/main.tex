@@ -1,0 +1,1406 @@
+\documentclass[11pt,a4paper]{article}
+
+% ─── Packages ────────────────────────────────────────────────────────────────
+\usepackage[a4paper, margin=2.5cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{xcolor}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{multirow}
+\usepackage{enumitem}
+\usepackage{listings}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage{tocloft}
+\usepackage{hyperref}
+\usepackage{parskip}
+\usepackage{mdframed}
+\usepackage{float}
+\usepackage{caption}
+\usepackage{subcaption}
+\usepackage{setspace}
+\usepackage{textcomp}
+
+% ─── Colors ──────────────────────────────────────────────────────────────────
+\definecolor{prepro-orange}{RGB}{204,85,0}
+\definecolor{prepro-dark}{RGB}{30,30,30}
+\definecolor{code-bg}{RGB}{245,245,245}
+\definecolor{code-fg}{RGB}{30,30,30}
+\definecolor{section-orange}{RGB}{204,85,0}
+\definecolor{table-header}{RGB}{30,30,30}
+\definecolor{table-header-fg}{RGB}{255,255,255}
+\definecolor{link-color}{RGB}{0,90,160}
+\definecolor{warn-bg}{RGB}{255,248,230}
+\definecolor{warn-border}{RGB}{204,85,0}
+\definecolor{ok-bg}{RGB}{235,250,235}
+\definecolor{ok-border}{RGB}{0,140,0}
+
+% ─── Hyperref ────────────────────────────────────────────────────────────────
+\hypersetup{
+    colorlinks=true,
+    linkcolor=link-color,
+    urlcolor=link-color,
+    citecolor=link-color,
+    pdftitle={PrePro Auto Complete Project \& User Guide},
+    pdfauthor={Shivanshu Pandey},
+}
+
+% ─── Listings (code blocks) ──────────────────────────────────────────────────
+\lstset{
+    backgroundcolor=\color{code-bg},
+    basicstyle=\ttfamily\small\color{code-fg},
+    breaklines=true,
+    breakatwhitespace=false,
+    showstringspaces=false,
+    frame=single,
+    framerule=0.4pt,
+    rulecolor=\color{gray!40},
+    xleftmargin=10pt,
+    xrightmargin=10pt,
+    aboveskip=8pt,
+    belowskip=8pt,
+    captionpos=b,
+    language=Python,
+    keywordstyle=\color{blue!70!black}\bfseries,
+    stringstyle=\color{green!50!black},
+    commentstyle=\color{gray},
+    numberstyle=\tiny\color{gray},
+    tabsize=4,
+    keepspaces=true,
+    columns=flexible,
+}
+
+% ─── Section formatting ──────────────────────────────────────────────────────
+\titleformat{\section}
+  {\large\bfseries\color{prepro-dark}}
+  {\thesection.}{0.5em}{}[\vspace{2pt}\titlerule]
+
+\titleformat{\subsection}
+  {\normalsize\bfseries\color{prepro-orange}}
+  {\thesubsection}{0.5em}{}
+
+\titleformat{\subsubsection}
+  {\normalsize\bfseries\color{prepro-dark}}
+  {\thesubsubsection}{0.5em}{}
+
+% ─── Header / Footer ─────────────────────────────────────────────────────────
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\textcolor{gray}{PrePro Auto \textbullet{} v2.0.0 \textbullet{} Shivanshu Pandey \textbullet{} MIT License}}
+\fancyhead[R]{\small\textcolor{gray}{Page \thepage}}
+\fancyfoot{}
+\renewcommand{\headrulewidth}{0.4pt}
+
+% ─── Custom commands ─────────────────────────────────────────────────────────
+\newcommand{\prepro}{\textbf{\textcolor{prepro-dark}{PrePro}\textcolor{prepro-orange}{Auto}}}
+\newcommand{\code}[1]{\texttt{\small#1}}
+\newcommand{\badge}[1]{%
+  \colorbox{prepro-orange}{\textcolor{white}{\footnotesize\bfseries\,#1\,}}%
+}
+\newcommand{\fixedbadge}[1]{%
+  \colorbox{ok-border}{\textcolor{white}{\footnotesize\bfseries\,#1\,}}%
+}
+
+% Section-break box (warning / note)
+\newmdenv[
+  topline=false, bottomline=false, rightline=false,
+  linewidth=4pt, linecolor=prepro-orange,
+  backgroundcolor=warn-bg,
+  innerleftmargin=12pt, innerrightmargin=8pt,
+  innertopmargin=8pt, innerbottommargin=8pt,
+  skipabove=10pt, skipbelow=10pt,
+]{notebox}
+
+% Green "fixed / guarantee" box
+\newmdenv[
+  topline=false, bottomline=false, rightline=false,
+  linewidth=4pt, linecolor=ok-border,
+  backgroundcolor=ok-bg,
+  innerleftmargin=12pt, innerrightmargin=8pt,
+  innertopmargin=8pt, innerbottommargin=8pt,
+  skipabove=10pt, skipbelow=10pt,
+]{guaranteebox}
+
+% Part header (SECTION 1 / SECTION 2)
+\newcommand{\parthead}[2]{%
+  \vspace{18pt}
+  \noindent\rule{\linewidth}{1.2pt}\\[4pt]
+  {\Large\bfseries\color{prepro-orange} #1}\\[2pt]
+  {\large\bfseries\color{prepro-dark} #2}\\[2pt]
+  \noindent\rule{\linewidth}{1.2pt}
+  \vspace{10pt}
+}
+
+% ─── Table column types ──────────────────────────────────────────────────────
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcolumntype{C}[1]{>{\centering\arraybackslash}p{#1}}
+\newcolumntype{R}[1]{>{\raggedleft\arraybackslash}p{#1}}
+
+% ─── Graphics path ───────────────────────────────────────────────────────────
+% Images should be in the same folder as this .tex file in Overleaf.
+% Expected filenames (in order):
+%   Upload.png, Profile.png, View Dataset.png, Clean.png,
+%   Transform_Preset_Operation.png, Transform_Experssion(Advance).png,
+%   Transform_AI_Assistant.png, Transform_Visualization.png,
+%   Transform_Dashboard(Before and After).png, Transform_Data_Drift.png,
+%   Result.png, Train_Setup.png, Train_Leaderboard.png,
+%   Train_Test_Playground.png, Train_Export.png, Train_Data_Source.png
+% Works both ways: PNGs next to main.tex (Overleaf upload) or left in ./screenshots/ (this repo).
+\graphicspath{{./}{./screenshots/}}
+
+% ─────────────────────────────────────────────────────────────────────────────
+\begin{document}
+
+% ═══════════════════════════════════════════════════════════════════════════════
+%  TITLE PAGE
+% ═══════════════════════════════════════════════════════════════════════════════
+\begin{titlepage}
+\centering
+\vspace*{3cm}
+
+{\Huge\bfseries\color{prepro-dark}PrePro~\textcolor{prepro-orange}{Auto}\par}
+\vspace{0.6cm}
+{\LARGE Complete Project \& User Guide\par}
+\vspace{0.4cm}
+{\large v2.0.0 \textbullet{} 2026 \textbullet{} Author: Shivanshu Pandey\par}
+
+\vspace{1.2cm}
+\noindent\rule{0.6\linewidth}{0.8pt}
+\vspace{0.3cm}
+
+{\large\ttfamily pip install prepro-auto\par}
+
+\vspace{1.2cm}
+
+% Stats grid
+\begin{tabular}{C{2.8cm}C{2.8cm}C{2.8cm}C{2.8cm}}
+{\Large\bfseries 1{,}000+} & {\Large\bfseries 5} & {\Large\bfseries 5+3} & {\Large\bfseries 18} \\
+Tests passing & AI Providers & Cleaning Stages\newline(tabular + time-series) & Transform Presets \\
+\end{tabular}
+
+\vspace{0.5cm}
+{\small RAM-aware \textbullet{} Reproducible \& Auditable \textbullet{} Leakage-Safe Model Training \textbullet{} Time-series \& Renewables Forecasting \textbullet{} Zero-shot TimesFM}
+
+\vspace{1.8cm}
+
+\begin{tabular}{@{}ll@{}}
+\toprule
+\textbf{Section 1 --- Project Deep-Dive} & \textbf{Section 2 --- Complete User Guide}\\
+\midrule
+Architecture, methods overview, dataset & Step-by-step: notebook interface, web UI,\\
+limits, and design philosophy. & every function explained, all outputs\\
+ & described.\\
+\bottomrule
+\end{tabular}
+
+\vfill
+{\small MIT License --- Free for personal and commercial use}
+\end{titlepage}
+
+% ═══════════════════════════════════════════════════════════════════════════════
+%  TABLE OF CONTENTS
+% ═══════════════════════════════════════════════════════════════════════════════
+\tableofcontents
+\newpage
+
+% ═══════════════════════════════════════════════════════════════════════════════
+%  SECTION 1 — PROJECT DEEP-DIVE
+% ═══════════════════════════════════════════════════════════════════════════════
+\parthead{SECTION 1}{Project Deep-Dive}
+
+% ─────────────────────────────────────────────────────────────────────────────
+\section{What is PrePro Auto?}
+% ─────────────────────────────────────────────────────────────────────────────
+
+\prepro{} is an AI-assisted, human-in-the-loop data preprocessing and modelling workbench for
+tabular \emph{and} time-series data. It combines a statistical preprocessing engine, a local
+web-based workbench UI, a two-way Jupyter notebook bridge, a leakage-safe model-training layer,
+a zero-shot forecaster, and optional AI assistance from five LLM providers --- all behind a single
+\code{pip install}.
+
+The core idea is simple: instead of writing dozens of pandas\,/\,sklearn lines to clean a dataset ---
+guessing at imputation strategies, eyeballing outliers, picking scalers from memory --- you load your
+data into the workbench, review decision cards for each issue found, approve or override them, and
+walk away with a clean dataset, a runnable Python pipeline that reproduces every step, and, if you
+want one, a trained model whose reported numbers you can trust.
+
+\bigskip
+\noindent\textbf{Key facts at a glance:}
+
+\begin{center}
+\begin{tabular}{L{5.5cm} L{9cm}}
+\toprule
+\textbf{Property} & \textbf{Value} \\
+\midrule
+Package name        & \code{prepro-auto} \\
+Install             & \code{pip install prepro-auto} \\
+Version             & 2.0.0 (stable) \\
+License             & MIT --- free for personal and commercial use \\
+Author              & Shivanshu Pandey (\url{github.com/Chilliflex}) \\
+Python              & 3.10\,/\,3.11\,/\,3.12 \\
+Tests               & 1{,}000+ passing (pytest + Node UI checks) \\
+Dataset types       & Tabular, and time series (15-min / hourly / daily plant data) \\
+Optional extras     & \code{[ai]}, \code{[ml]}, \code{[timeseries]}, \code{[timesfm]}, \code{[cfsv2]} \\
+Dependencies        & FastAPI, pandas, scikit-learn, scipy, reportlab, uvicorn + more \\
+AI (optional)       & Groq, OpenAI, Anthropic, Gemini, Mistral --- all optional \\
+Engine runs local   & Preprocessing, training and forecasting: 100\% local, no telemetry. Optional AI sends column names, dtypes \& a few sample values (PII-masked) to your chosen provider only when enabled. \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\bigskip
+\noindent\textbf{What is new in v2.0.0 (since 1.0.3):}
+
+\begin{itemize}[noitemsep, topsep=4pt]
+  \item A \textbf{time-series dataset type}: a Time Index stage (clock detection, parsing, sorting,
+        duplicates, frequency and gap inventory), time-aware cleaning (gap-structured fills, Hampel
+        and stuck-sensor outliers, flags that mark every changed cell), a renewables
+        \textbf{Physics} stage (wind shear, air density, solar position and clear-sky index) and a
+        leakage-safe \textbf{Features} stage (lags, shifted rolling windows, calendar features).
+  \item \textbf{Farm layout and weather connectors} (Open-Meteo archive/live, CFSv2 long-range) merged
+        as versioned, audited transformations.
+  \item \textbf{Step 7 rebuilt as five sealed phases}: split preview, ranked candidates, tuning plans,
+        champion selection with a \emph{single} test read, and an evaluation report --- plus forecast
+        training with persistence and physics baselines, a forecast store with live accuracy, and
+        deliverable templates whose predicted columns are always marked PREDICTED.
+  \item \textbf{Zero-shot forecasting with TimesFM 2.5} as its own card in Step 7 --- nothing is fit,
+        yet every run is scored on held-back windows against persistence and seasonal-naive.
+  \item \textbf{Expression tab}: evaluate a question read-only, preview a change, then approve or decline.
+  \item \textbf{Interactive Plotly charts} everywhere (chart builder, comparisons, evaluation,
+        actual-vs-predicted), a \textbf{dark mode} whose contrast is checked by arithmetic, and
+        \textbf{self-contained HTML chart files} that open offline.
+  \item A \textbf{two-way notebook link}: \code{session.df} / \code{session.update()} keep the notebook and
+        an open browser tab on one dataset, in both directions.
+\end{itemize}
+
+% ─────────────────────────────────────────────────────────────────────────────
+\section{Project Goal \& Design Philosophy}
+% ─────────────────────────────────────────────────────────────────────────────
+
+The goal is to eliminate the most time-consuming and error-prone part of every machine learning
+project: cleaning the raw data, and then trusting the numbers a model reports on it.
+
+Four design principles guide every decision in the codebase:
+
+\begin{description}[leftmargin=0pt, labelindent=0pt]
+
+\item[\textbf{Stats beats ML/DL when the answer is derivable.}]
+The correct scaler for a Gaussian column is \code{StandardScaler} --- no neural network needs to learn
+that. \prepro{} uses statistical tests (Shapiro-Wilk, KS, IQR, Pearson/Spearman, PSI) where the answer
+is mathematically derivable, and only involves ML models (Isolation Forest, KNN, MICE) where the data
+itself must inform the decision.
+
+\item[\textbf{The human is always in control.}]
+Every recommendation is a decision card: the system proposes, the human approves, overrides, or skips.
+Nothing changes the data without explicit approval. Every change is a versioned snapshot with full
+undo/redo. In v2 this reaches the Expression tab (inspect, preview, then approve or decline) and
+Step 7 (a champion is chosen before the test set is read, never after).
+
+\item[\textbf{Reproducibility is not optional.}]
+Every session produces a runnable Python pipeline script that reproduces the exact cleaning with no
+\prepro{} dependency. The exported script is \textbf{transform-only}: all parameters are fitted once
+inside \prepro{} and baked into the script as literal values. See Section~\ref{sec:export}.
+
+\item[\textbf{Every number is computed, and says how.}]
+Quality scores print their weights and the measured inputs; confidence values are evidence-scaled
+rule confidences and are labelled as such; a forecast's skill is stated with its formula
+($1 - \text{error}_\text{model} / \text{error}_\text{baseline}$); a chart never shows a number it
+recomputed from thinned points. Where a judgement call exists (a threshold, a window count), it is
+printed beside the result.
+
+\end{description}
+
+% ─────────────────────────────────────────────────────────────────────────────
+\section{Target Users}
+% ─────────────────────────────────────────────────────────────────────────────
+
+\begin{center}
+\begin{tabularx}{\linewidth}{L{4.5cm} X}
+\toprule
+\textbf{User} & \textbf{How they use PrePro Auto} \\
+\midrule
+Data Scientist (ML\,/\,DL)
+  & Launch from Jupyter: \code{prepro\_auto.launch\_file(path)}. Clean visually, then
+    \code{session.current()} feeds straight into \code{model.fit()} --- or \code{session.train(...)}
+    runs the sealed Step 7 workflow without leaving the notebook. \\[4pt]
+Renewables / plant analyst
+  & Upload 15-minute injected-energy or turbine data as a \emph{time series}, run the Time Index,
+    Physics and Features stages, fetch weather, train a horizon forecaster or run TimesFM zero-shot,
+    and deliver a schedule file whose predicted columns are marked. \\[4pt]
+Data Analyst
+  & Run the web UI (\code{prepro\_auto} in terminal), upload CSV, step through the guided
+    flow, download clean CSV and audit PDF. \\[4pt]
+ML Engineer\,/\,Data Engineer
+  & Use the exported \code{pipeline.py} in Airflow\,/\,Prefect\,/\,GitHub Actions; serve the joblib
+    or ONNX bundle; reconcile the forecast store from cron. \\[4pt]
+Student\,/\,Researcher
+  & Free, offline, no API key required. Every decision explained, every metric formula printed. \\[4pt]
+Compliance\,/\,Audit role
+  & The audit PDF lists every transformation with parameters, before/after stats, and who
+    approved it; model runs record the split, the seed, and the single test read. \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+% ─────────────────────────────────────────────────────────────────────────────
+\section{System Architecture}
+% ─────────────────────────────────────────────────────────────────────────────
+
+\prepro{} has a layered architecture. All layers run locally in a single process when installed via
+pip --- no Docker, no cloud, no network required (weather connectors and AI are the only optional
+network users, and both say so).
+
+\begin{center}
+\begin{tabularx}{\linewidth}{L{3.8cm} L{4cm} X}
+\toprule
+\textbf{Layer} & \textbf{Technology} & \textbf{Responsibility} \\
+\midrule
+Notebook bridge
+  & \code{prepro\_auto/\_\_init\_\_.py}, \code{app/notebook.py}
+  & \code{launch()}, \code{launch\_file()}, \code{Session} (two-way sync, train
+    phases, forecasts, templates, TimesFM) \\[4pt]
+REST API
+  & FastAPI + uvicorn
+  & All \code{/api/v1/} endpoints; consumed by both UI and notebook \\[4pt]
+Preprocessing engine
+  & \code{app/preprocessing/}
+  & 5 tabular stages + Time Index, time-series cleaning, physics, features; profiler; transforms;
+    drift \\[4pt]
+Service layer
+  & \code{app/services/}
+  & Orchestrates stages, decision cards, export, weather, forecast store, templates,
+    visualisation \\[4pt]
+Privacy layer
+  & \code{app/services/privacy.py}
+  & PII detection \& masking before any value reaches the AI layer \\[4pt]
+Model training
+  & \code{app/ml/} + \code{app/services/\newline ml\_service.py}
+  & Sealed phases: split, candidates, tuning, selection, evaluation; recipe re-fit per CV fold;
+    forecast horizons with baselines; export \\[4pt]
+Zero-shot forecasting
+  & \code{app/foundation/} + \code{app/services/\newline foundation\_forecast\_service.py}
+  & TimesFM 2.5 behind a model port; held-back-window scoring; PREDICTED exports; store issue \\[4pt]
+Versioning
+  & SQLite + \code{app/db/}
+  & Every snapshot is a committed version; undo/redo; additive migrations on startup \\[4pt]
+Storage
+  & Local filesystem
+  & Raw uploads, snapshots, run results in \code{./storage/} \\[4pt]
+Web UI
+  & \code{app/web/workbench.html} + vendored Plotly
+  & 7-step guided workbench at \code{/workbench}; light and dark themes \\[4pt]
+AI client
+  & \code{app/services/\newline llm\_client.py}
+  & Provider-agnostic LLM wrapper; optional \\[4pt]
+Export engine
+  & \code{app/services/\newline export\_service.py}
+  & CSV/Parquet, audit PDF, \textbf{transform-only} \code{pipeline.py}, deliverable templates \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\bigskip
+\noindent\textbf{Data flow diagram:}
+
+\begin{lstlisting}[language={}, basicstyle=\ttfamily\footnotesize, frame=single, backgroundcolor=\color{code-bg}]
+User Input (file / DataFrame, dataset_type = tabular | time_series)
+|
+[prepro_auto bridge / Web Upload]
+|
+FastAPI REST layer (/api/v1/)
+|
+Preprocessing Engine
+  Profiler (type inference, quality score with printed weights)
+  [time series] Time Index (clock detection, parse, sort, dedupe, frequency, gaps)
+  Missing Values (MCAR/MAR/MNAR; median/mode/KNN/MICE; gap-structured fills on time series)
+  Outlier Detection (IQR + Hampel + Isolation Forest; stuck-sensor runs on time series)
+  Scaling (Shapiro-Wilk/KS -> Standard/Robust/Box-Cox...) --> fitted params stored
+  Correlation + Leakage (Pearson/Spearman, ID detection)
+  Encoding (cardinality-routed: label/ordinal/OHE/frequency/target) --> fitted maps stored
+  [time series] Physics (wind shear, air density, sun position, clear-sky index)
+  [time series] Features (lags vs significance band, shifted rolling windows, calendar)
+|
+Decision Cards (human reviews: Approve / Override / Skip)
+|
+Execute Stage -> Fitted state persisted into TransformationLog.params._fitted
+             -> New Snapshot (versioned, undoable)  <->  notebook session.df / update()
+|
+[Optional AI layer]  PII-masked column names + dtypes + small sample --> LLM provider
+[Optional weather]   Open-Meteo archive/live, CFSv2 -> versioned merge with match rate
+|
+[Optional Step 7: Train]
+  Phase 1 split preview (the preview IS the split: same code, same seed)
+  Phase 2 ranked candidates  ->  Phase 3 tuning plans (data-adapted spaces)
+  Phase 4 CV-only leaderboard -> champion -> the SINGLE test read
+  Phase 5 evaluation (MAE/RMSE/R2, actual vs predicted, importance, input contract)
+  Forecast runs: shifted label, purge gap, persistence + physics baselines, skill
+  Forecast store: issue -> reconcile -> live accuracy by lead time -> scheduler
+  Zero-shot card: TimesFM 2.5 on held-back windows (nothing fit)
+|
+Outputs: cleaned DataFrame | CSV/Parquet | Audit PDF | pipeline.py (transform-only) |
+         Drift report | model bundle (joblib/ONNX/script) | deliverable template CSV |
+         forecast CSV + offline HTML charts
+\end{lstlisting}
+
+% ─────────────────────────────────────────────────────────────────────────────
+\section{End-to-End Workflow}
+% ─────────────────────────────────────────────────────────────────────────────
+
+% ── Step 1 ──────────────────────────────────────────────────────────────────
+\subsection*{Step 1 --- Upload / Load}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.85\linewidth]{Upload.png}
+    \caption{Upload / Load interface.}
+    \label{fig:upload}
+\end{figure}
+
+Drop a CSV, Parquet, Excel, or JSON file onto the upload zone (or call
+\texttt{prepro\_auto.launch\_file(path)} in a notebook). Encoding and delimiter
+are automatically detected. Choose the \textbf{dataset type}: \emph{tabular} (the default) or
+\emph{time series} --- the latter adds the Time Index stage first and the Physics and Features
+stages last, and unlocks forecasting in Step 7. The sidebar RAM panel displays live memory
+availability and upload limits for the current machine; the sidebar also carries the
+\textbf{dark-mode toggle} (remembered per browser; the first visit follows the OS setting).
+
+% ── Step 2 ──────────────────────────────────────────────────────────────────
+\subsection*{Step 2 --- Profile}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.85\linewidth]{Profile.png}
+    \caption{Profile interface.}
+    \label{fig:profile}
+\end{figure}
+
+The profiler computes semantic data types, missing-value percentages, cardinality statistics,
+representative sample values, and an overall data-quality score. It \textbf{runs automatically} the
+moment you open the Profile step. The quality score is auditable: its dimensions, weights and the
+measured inputs are printed beside the number (for time series, seven fixed-weight dimensions
+including gap coverage and stuck-sensor share). This stage is observational only.
+
+% ── Step 3 ──────────────────────────────────────────────────────────────────
+\subsection*{Step 3 --- View Dataset}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.85\linewidth]{View Dataset.png}
+    \caption{View Dataset interface.}
+    \label{fig:viewdata}
+\end{figure}
+
+The dataset viewer provides a live tabular representation of the current data state. Users can
+switch between the original uploaded dataset and the cleaned version at any time. Row count,
+column count and quality score update after every transformation --- including edits pushed from
+a notebook with \code{session.update(df)}.
+
+% ── Step 4 ──────────────────────────────────────────────────────────────────
+\subsection*{Step 4 --- Clean}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.85\linewidth]{Clean.png}
+    \caption{Clean interface.}
+    \label{fig:clean}
+\end{figure}
+
+For a tabular dataset the cleaning stage operates through five sequential sub-stages: Missing
+Values, Outliers, Scaling, Correlation, and Encoding. For each column, the system generates a
+decision card containing the recommended action, a confidence percentage, a plain-English
+explanation of the business impact, and a list of alternative strategies. The user reviews each
+card and selects one of four responses: Approve, Override, Skip, or Drop column. \textbf{Each
+stage runs automatically when you select its tab}. Executing a stage commits all approved
+decisions as a new versioned, undoable snapshot \emph{and automatically advances to and runs the
+next stage}.
+
+\smallskip
+\noindent\textbf{Time-series datasets} add three stages around the same five:
+
+\begin{center}
+\begin{tabularx}{\linewidth}{L{3.2cm} X}
+\toprule
+\textbf{Stage} & \textbf{What it does (every number measured on your data)} \\
+\midrule
+Time Index (first)
+  & Scores every column as the clock (parse rate, monotonic order, uniqueness), parses it with the
+    timezone status disclosed, sorts, resolves duplicate timestamps, detects the frequency with a
+    \%-of-steps conformance figure, inventories gaps, and optionally reindexes to the grid. The
+    result is stored on the job and replayed by \code{pipeline.py}. \\[4pt]
+Missing / Outliers (time-aware)
+  & Gap-structured fills --- run lengths decide between time-weighted interpolation, forward fill,
+    or leaving a long outage empty; Hampel (windowed MAD) and stuck-sensor detection replace or mask,
+    never drop. Every changed cell is flagged in a \code{\_\_was\_imputed} /
+    \code{\_\_was\_replaced} / \code{\_\_was\_masked} column so later stages and forecasts can
+    leave them out of scoring. \\[4pt]
+Physics (renewables)
+  & With a stored site config: wind --- two-height shear fit, air density from pressure and
+    temperature, $v^3$, power-curve regions; solar --- NOAA sun position, Haurwitz clear-sky and
+    clear-sky index, NOCT cell temperature. Closed-form numpy, fully replayed in the export. \\[4pt]
+Features (last)
+  & Lag features guided by measured lag coefficients against a $\pm z/\sqrt{n}$ significance
+    band, $z$ raised for the number of candidates tested (PACF with \code{[timeseries]},
+    autocorrelation otherwise; the daily/weekly lags always by autocorrelation --- the card names
+    the method and the band), rolling mean/std over $\sim$1 h and $\sim$1 day
+    windows \textbf{shifted by one step} (leakage-safe by construction), and calendar features the
+    span can support (cyclical sin/cos). Additive only. \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\begin{notebox}
+\textbf{Fitted state is persisted at this step.} When you execute a
+stage, the parameters \prepro{} computed --- e.g.\ the median used to fill missing
+values, the mean and standard deviation the scaler fitted, the category-to-integer
+map an encoder built, the smoothed (M-estimate) per-category target means --- are stored in
+\code{TransformationLog.params.\_fitted}. The exported \code{pipeline.py} reads
+these stored values to reproduce the transform without ever re-fitting on new data.
+\end{notebox}
+
+% ── Step 5a ─────────────────────────────────────────────────────────────────
+\subsection*{Step 5a --- Transform: Preset Operations}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.85\linewidth]{Transform_Preset_Operation.png}
+    \caption{Transform: Preset Operations interface.}
+    \label{fig:transform-preset}
+\end{figure}
+
+The Preset Operations tab provides 18 built-in, point-and-click data
+transformations that require no coding: rename, drop, cast, fill missing values, filter rows,
+merge columns, arithmetic, map values, string transformations, regex extraction,
+\textbf{group-aggregate}, sort, deduplicate, and extract number from text. Multiple columns can
+be selected simultaneously to apply the same operation in a single undoable step.
+
+% ── Step 5b ─────────────────────────────────────────────────────────────────
+\subsection*{Step 5b --- Transform: Expression (Advanced)}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.85\linewidth]{Transform_Experssion(Advance).png}
+    \caption{Transform: Expression (Advanced) interface.}
+    \label{fig:transform-expression}
+\end{figure}
+
+The Expression Editor evaluates pandas expressions against the current DataFrame (\code{df},
+with \code{pd} and \code{np} available) in a restricted namespace with a denylist of dangerous
+tokens. In v2 the tab has two modes and never applies anything directly:
+
+\begin{itemize}[noitemsep, topsep=4pt]
+  \item \textbf{Evaluate --- answer only.} Run a question read-only: a count
+        (\code{((df["a"]==0) \& (df["b"]==0)).sum()}), a value, a sample. A boolean mask reports how
+        many rows match and offers to write the matching \emph{drop} or \emph{keep} filter for you.
+  \item \textbf{Preview change.} See the exact before/after --- shape, added or removed columns,
+        dtype changes, sample rows --- then \textbf{Approve --- apply to the dataset} or
+        \textbf{Don't apply}. Declining clears the card and says the dataset is unchanged.
+\end{itemize}
+
+Typos get real answers (\emph{No column named "Avc)". Did you mean "Avc"?}), a leading
+\code{df = } is accepted and the rewrite is disclosed on the preview, and every applied expression
+is an undoable version.
+
+\begin{notebox}
+\textbf{Trust boundary:} The expression sandbox is designed for a
+\textbf{single-user, local-machine} context --- the person running the server is
+the same person whose expressions are evaluated. It is \textbf{not} hardened for
+untrusted multi-tenant input. For multi-user or hosted deployments, run each
+instance in an isolated container.
+\end{notebox}
+
+% ── Step 5c ─────────────────────────────────────────────────────────────────
+\subsection*{Step 5c --- Transform: AI Assistant}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.85\linewidth]{Transform_AI_Assistant.png}
+    \caption{Transform: AI Assistant interface.}
+    \label{fig:transform-ai}
+\end{figure}
+
+The AI Assistant tab enables natural-language data transformation. The user
+describes the desired change in plain English; the assistant interprets the
+request, generates the corresponding pandas operation, displays the inferred
+operation code, and presents a two-row before/after preview. No changes are
+applied until the user explicitly clicks \textbf{Approve \& apply}.
+
+\begin{notebox}
+\textbf{Privacy:} Before sending anything to the LLM provider, \prepro{}
+passes all column names and sample values through \code{app/services/privacy.py}.
+Emails, phone numbers, long ID numbers, and card-like patterns are masked to
+\code{«email»}/\code{«phone»}/\code{«id»}/\code{«card»}. Columns whose names
+suggest PII (\textit{email, ssn, name, address, phone, dob,} etc.) have all their
+sample values replaced with \code{«redacted»}. The full dataset is \textbf{never}
+uploaded; only column names, dtypes, and a few masked sample values are sent.
+Control this with two settings in \code{app/core/config.py}:
+
+\smallskip
+\begin{tabularx}{\linewidth}{L{3.8cm} L{1.8cm} X}
+\code{LLM\_MASK\_PII}   & Default: on  & Redact PII-looking values before egress \\
+\code{LLM\_SEND\_VALUES} & Default: on  & Set \code{False} to send \textbf{no} raw values at all \\
+\end{tabularx}
+\end{notebox}
+
+% ── Step 5d ─────────────────────────────────────────────────────────────────
+\subsection*{Step 5d --- Transform: Visualize \& Metrics}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.85\linewidth]{Transform_Visualization.png}
+    \caption{Transform: Visualize \& Metrics interface.}
+    \label{fig:transform-viz}
+\end{figure}
+
+The Visualize \& Metrics tab draws interactive Plotly charts (hover, zoom, rangeslider) against the
+current dataset version, with an inline-SVG fallback: histogram, bar, scatter, box plot,
+aggregate-by-category, correlation heatmap, missing values by column, a time-series line, a
+\textbf{multi-column time series on one shared axis} (a magnitude warning replaces any dual axis),
+a \textbf{donut} whose tail is folded into ``other'' rather than dropped, and a \textbf{cumulative
+distribution} read off the real quantiles. The Metric Counter evaluates user-defined conditions;
+Raw vs Current overlays a column's distribution before and after cleaning on shared bins; Ask (AI)
+turns a plain-English question into a chart. Charts follow the light/dark theme through validated
+colour tokens.
+
+% ── Step 5e ─────────────────────────────────────────────────────────────────
+\subsection*{Step 5e --- Transform: Dashboard (Before and After)}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.85\linewidth]{Transform_Dashboard(Before and After).png}
+    \caption{Transform: Dashboard (Before and After) interface.}
+    \label{fig:transform-dashboard}
+\end{figure}
+
+The Dashboard tab compares the raw upload to the current cleaned version: four KPI tiles
+(rows, columns, missing \%, duplicates) with raw, current and net change, then two charts on one
+axis each --- \emph{change from raw} as a percentage (a KPI whose raw value was 0 is named
+underneath rather than drawn) and \emph{missing values by column, raw vs current} --- and the
+per-column table. The same charts appear under Step 6.
+
+% ── Step 5f ─────────────────────────────────────────────────────────────────
+\subsection*{Step 5f --- Transform: Data Drift}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.85\linewidth]{Transform_Data_Drift.png}
+    \caption{Transform: Data Drift Detection interface.}
+    \label{fig:transform-drift}
+\end{figure}
+
+The Data Drift tab allows users to upload a second dataset and compare its
+column-level distributions against the reference dataset. The engine computes
+the Population Stability Index (PSI) for both numeric and categorical columns
+and the Kolmogorov-Smirnov (KS) two-sample statistic for numeric columns.
+Results are classified into three severity bands: stable (PSI $<$ 0.10),
+moderate (PSI 0.10--0.25), and significant (PSI $\geq$ 0.25).
+
+% ── Step 6 ──────────────────────────────────────────────────────────────────
+\subsection*{Step 6 --- Results \& Export}
+\label{sec:export}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.85\linewidth]{Result.png}
+    \caption{Results \& Export interface.}
+    \label{fig:results}
+\end{figure}
+
+The Results \& Export step provides the before/after comparison (quality score, column types,
+samples, and the raw-vs-current charts) and the downloadable artefacts: the cleaned dataset (CSV
+or Parquet), a full Audit PDF, and a standalone \code{pipeline.py} script. For time-series jobs
+it also hosts the \textbf{deliverable templates} panel: explicit per-column recipes
+(source, rename, aggregation, scale with a stated reason), raw / 15-min / hourly / daily output,
+an optional 96-block column, a manifest embedded as CSV \code{\#} header lines --- and any column
+sourced from the forecast store is permanently marked \textbf{PREDICTED} with its run, model,
+horizon and join rule.
+
+\begin{guaranteebox}
+\textbf{Reproducibility guarantee --- no train/serve skew, no leakage.}
+
+The exported \code{pipeline.py} is \textbf{transform-only}. Every parameter each
+step needs was \textbf{fitted once inside \prepro{}} and is baked into the script
+as a literal value. The script never re-fits on the data it is given. Consequences:
+
+\begin{itemize}[noitemsep, topsep=4pt]
+  \item Running on a held-out / test set applies the \emph{training} statistics ---
+        no test-set leakage, no train/serve skew.
+  \item One-hot encoding always emits the \textbf{same columns in the same order},
+        regardless of which categories appear in new data.
+  \item Target encoding uses M-estimate \textbf{smoothing} and reuses the stored map.
+  \item Time Index, time-aware cleaning, Physics and Features are replayed step for step
+        (differential-tested against the workbench); a weather merge or a notebook edit is
+        written into the script as a clearly marked gap, never silently skipped.
+  \item Input format is auto-detected: CSV, Parquet, Excel (.xlsx/.xls), and JSON.
+\end{itemize}
+
+Verified by \code{tests/test\_reproducibility.py} and the time-series parity tests.
+Run: \code{python pipeline.py raw.csv ready.csv}
+\end{guaranteebox}
+
+% ── Step 7 ──────────────────────────────────────────────────────────────────
+\subsection*{Step 7 --- Train a Model}
+\label{sec:train}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.85\linewidth]{Train_Setup.png}
+    \caption{Train --- Setup interface.}
+    \label{fig:train-setup}
+\end{figure}
+
+Step 7 fits and compares candidate models on top of the cleaning recipe, without leaving the
+browser, in \textbf{five sealed phases}. Two fields drive everything: the \textbf{target column}
+and a one-line \textbf{business goal} (``estimate house price'' vs.\ ``catch fraud'') --- the goal
+selects the primary metric (RMSE, PR-AUC, ROC-AUC, macro-F1) so accuracy is never the silent
+default on imbalanced data. An optional \textbf{AI trainer} card plans all of it from computed
+dataset facts; the server validates every field and discloses corrections.
+
+\begin{center}
+\begin{tabularx}{\linewidth}{L{2.6cm} X}
+\toprule
+\textbf{Phase} & \textbf{What happens --- and what is promised} \\
+\midrule
+1 --- Split
+  & A preview of the split (random / time-ordered / grouped) with class balance and fold sizes.
+    \emph{The preview is the split}: the same primitives and the same seed run at training time. \\[4pt]
+2 --- Candidates
+  & The model zoo ranked for the problem type and data size, each with a base score and the cited
+    factors; one flagged as recommended. Custom scikit-learn-compatible estimators can be added by
+    import path (allow-listed libraries only). \\[4pt]
+3 --- Tuning
+  & Optional: randomised, grid, successive halving or Optuna, with search spaces adapted to the data
+    and every adaptation explained. \\[4pt]
+4 --- Selection
+  & A \textbf{cross-validation-only} leaderboard. You (or the CV rule) pick the champion; only the
+    champion reads the test partition, \textbf{once}, in the configuration that ships. A second
+    read is refused (409). \\[4pt]
+5 --- Evaluation
+  & Captured during that single read: MAE / RMSE / R\textsuperscript{2} / MAPE tiles for
+    regression (confusion, ROC, PR for classification), an \textbf{actual-vs-predicted} line chart
+    of the champion over the test rows, predicted-vs-actual and residual plots --- every chart
+    interactive and exportable as one offline HTML file. \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\begin{guaranteebox}
+\textbf{Leakage-safe by construction --- not just leakage-checked.}
+
+Training does \textbf{not} reuse the all-rows fitted values from Step 4. The cleaning recipe is
+replayed with those values \textbf{stripped}, compiled into a scikit-learn
+\code{ColumnTransformer}, and re-fit \textbf{inside every cross-validation fold} on that fold's
+training rows only. Target encoding cannot leak test-fold labels; numeric-looking strings are
+coerced rather than dropped; the training matrix is guaranteed fully numeric. Reported scores match
+what you would see in production.
+
+Verified by \code{tests/test\_ml\_leakage.py} and \code{tests/test\_ml\_recipe.py}.
+\end{guaranteebox}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.85\linewidth]{Train_Leaderboard.png}
+    \caption{Train --- ranked leaderboard after training.}
+    \label{fig:train-leaderboard}
+\end{figure}
+
+\noindent\textbf{Forecasting (time-series jobs).} Set a \textbf{forecast horizon} and the label
+becomes the target $H$ steps ahead through one shared transform; the last $H$ rows are dropped, a
+gap of $H$ rows separates train from test and every walk-forward fold from its validation window
+(counts disclosed). \textbf{Persistence} (and a physics estimate, if present) is scored on the same
+folds and the same single test read, and the champion's \textbf{skill} against each is stated with
+its formula. \code{train\_horizons} runs one sealed run per horizon for a skill-vs-lead-time curve.
+
+\smallskip
+\noindent\textbf{After training:} permutation \textbf{feature importance} with evidence-gated
+pruning (a CV-only comparison, then a new sealed run if you apply it); the \textbf{model input
+contract} introspected from the shipped artifact; the live \textbf{test playground}; and
+\textbf{export} as joblib, a standalone scorer script, ONNX, or a \textbf{training script} that
+re-runs the training and checks every reproduced metric against the recorded ones.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.85\linewidth]{Train_Test_Playground.png}
+    \caption{Train --- live test playground.}
+    \label{fig:train-playground}
+\end{figure}
+
+\noindent\textbf{Operational forecasts.} For a forecast run: \textbf{issue} a prediction from
+the latest data row (the issue time is the data's own timestamp, so re-issuing on unchanged data
+is a no-op), \textbf{reconcile} when actuals arrive (nothing is interpolated), and read
+\textbf{live accuracy} per lead time --- MAE/RMSE and skill against the persistence value
+captured at issue, with a degradation flag whose rule is printed. An in-process scheduler runs
+issue + reconcile on an interval and says plainly that it lives with the server process. The
+\textbf{actual vs predicted --- every run in the store} chart puts trained runs and TimesFM on one
+axis against realised actuals, with each run's MAE on the \emph{same rows}; ``Open as HTML''
+saves it as a self-contained file.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.85\linewidth]{Train_Export.png}
+    \caption{Train --- export options.}
+    \label{fig:train-export}
+\end{figure}
+
+\subsubsection*{Zero-shot forecast with TimesFM 2.5 (a card of its own)}
+
+For time-series jobs, a card before the custom-model card forecasts the target with
+\textbf{TimesFM 2.5} (200M parameters, Apache-2.0). Nothing is fit, there is no training split and
+nothing to tune --- yet every run is scored: the 8 most recent windows of $H$ steps are held back
+and each is forecast from the history \emph{before} it, then measured against persistence and
+seasonal-naive (MAE, RMSE, skill, error by lead time) with the q10--q90 band's coverage
+\emph{measured} beside its nominal 80\%.
+
+\begin{itemize}[noitemsep, topsep=4pt]
+  \item \textbf{Readiness first.} Every check runs before the model loads and prints its number.
+        Only what makes a forecast impossible blocks (no clock, no regular step, non-numeric target,
+        too little history, the model not installed); everything else \emph{warns} and the run
+        proceeds --- the Time Index stage not executed (the clock is detected for the run only),
+        gaps above the 5\,\% / 60-min guide (straight-line filled and counted), a rescaled target
+        (the forecast is taken from the snapshot before scaling so it stays in plant units).
+  \item \textbf{The dataset is never written.} Forecast rows are future timestamps with no
+        measurement behind them. Outputs are a PREDICTED-marked CSV, an offline HTML chart, or the
+        forecast store (one record per lead).
+  \item \textbf{Not a Step 7 candidate.} Its held-back windows are the stretch Step 7 seals as its
+        test set, so the card never ranks itself beside a champion's test read; the two meet only in
+        the forecast store, against realised actuals.
+  \item Install with \code{pip install "prepro-auto[timesfm]"}; the first run fetches the
+        $\sim$800~MB checkpoint. TimesFM 3.0 is not used: its weights are non-commercial.
+\end{itemize}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.85\linewidth]{Train_Data_Source.png}
+    \caption{Train --- selecting the data source for a run.}
+    \label{fig:train-datasource}
+\end{figure}
+
+\noindent\textbf{Two ways to train, matching the two ways to clean:} from the \textbf{web
+workbench} as described above (\textit{strict}: always trains from raw data + recipe), or from a
+\textbf{notebook} via \code{session.train(...)} / \code{result.train(...)} / the top-level
+\code{prepro\_auto.train(data, target, ...)} (see Section~\ref{sec:notebook-train}).
+
+% ─────────────────────────────────────────────────────────────────────────────
+\section{How It Works (Methods at a Glance)}
+% ─────────────────────────────────────────────────────────────────────────────
+
+\prepro{} uses only field-standard, transparent methods --- no black boxes. Where the right answer is
+derivable from a column's distribution it uses a statistical test; machine learning is used only where
+the data itself must inform the choice.
+
+\begin{center}
+\begin{tabularx}{\linewidth}{L{4.6cm} X}
+\toprule
+\textbf{Stage} & \textbf{Methods used} \\
+\midrule
+Profiling \& typing
+  & Regex / match-rate type inference; dictionary + heuristic semantics (optional AI hint);
+    quality score with printed weights (ISO/IEC 25012 dimensions). \\[4pt]
+Time index
+  & Evidence-scored clock detection (parse rate, monotonic order, uniqueness); modal step with
+    \%-conformance; gap inventory. \\[4pt]
+Missing values
+  & Mechanism check (MCAR / MAR / MNAR --- a documented proxy for Little's test), then median, mode,
+    KNN, MICE, or a was-missing flag; on time series, run-length-structured interpolation / forward
+    fill with flags. \\[4pt]
+Outliers
+  & IQR (Tukey, $k = 1.5 / 3.0$) + modified z-score (Hampel / MAD, $0.6745$ constant); Isolation
+    Forest for multivariate rows; windowed Hampel and stuck-sensor runs on time series. \\[4pt]
+Scaling
+  & Normality test (Shapiro-Wilk / KS), then Standard, Robust, MinMax, Box-Cox, Yeo-Johnson, or log1p.
+    \textit{Fitted scaler params are persisted.} \\[4pt]
+Correlation \& leakage
+  & Pearson / Spearman (the stronger, $|r| \geq 0.85$); ID-uniqueness and target-leak detection;
+    differenced correlation on time series. \\[4pt]
+Encoding
+  & Cardinality-routed: label, ordinal, one-hot, frequency, or \textbf{smoothed} target encoding.
+    \textit{Fitted maps and frozen category sets are persisted.} \\[4pt]
+Renewables physics
+  & Power-law shear ($\alpha$ clamped $[0, 0.5]$), $\rho = p/(R\,T)$, NOAA solar position,
+    Haurwitz clear-sky, NOCT cell temperature. \\[4pt]
+Features
+  & PACF / autocorrelation vs $\pm 1.96/\sqrt{n}$; shift-by-one rolling windows; cyclical calendar. \\[4pt]
+Training
+  & Recipe re-fit per fold; time-ordered / grouped splits; walk-forward CV with an $H$-row gap for
+    forecasts; skill $= 1 - \text{error}_\text{model}/\text{error}_\text{baseline}$. \\[4pt]
+Zero-shot forecast
+  & TimesFM 2.5 (frozen); held-back windows whose contexts end at their origin; persistence and
+    seasonal-naive on the same windows; measured interval coverage. \\[4pt]
+Drift (monitoring)
+  & Population Stability Index (PSI) + Kolmogorov-Smirnov two-sample test. \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+% ─────────────────────────────────────────────────────────────────────────────
+\section{Dataset Size Limits}
+% ─────────────────────────────────────────────────────────────────────────────
+
+\prepro{} sets limits based on the machine's available RAM at request time --- not a fixed number.
+pandas loads the entire DataFrame into memory, expanding a raw CSV file by approximately
+2--10$\times$ (typically 6$\times$ for mixed-type data).
+
+\begin{center}
+\begin{tabularx}{\linewidth}{L{4.5cm} L{5.5cm} L{3.2cm} L{2.2cm}}
+\toprule
+\textbf{Limit type} & \textbf{Formula} & \textbf{Typical value (8~GB laptop)} & \textbf{Hard ceiling} \\
+\midrule
+Streamable (profiling, scaling, encoding, IQR outliers, filters)
+  & \code{min(10 GB, max(200 MB, available\_RAM * 0.55 * 4))}
+  & $\sim$1.8~GB raw file & 10~GB \\[6pt]
+Heavy in-memory (KNN, MICE, Isolation Forest)
+  & \code{max(100 MB, available\_RAM * 0.55 / 5)}
+  & $\sim$180~MB raw file & 10~GB \\[6pt]
+TimesFM context (CPU)
+  & 4{,}096 points per window unless \code{TIMESFM\_MAX\_CONTEXT} is set (16{,}384 on a GPU)
+  & 42.7 days at 15 min & 16{,}384 \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\bigskip
+\noindent\textbf{Practical guidance:} For datasets under 200~MB, all features including KNN/MICE and
+Isolation Forest work on any modern laptop. TimesFM needs about 1.5~GB of free RAM to load and,
+on a 6-thread CPU, forecasts 8 windows plus the final day in roughly 10~s.
+
+% ═══════════════════════════════════════════════════════════════════════════════
+%  SECTION 2 — COMPLETE USER GUIDE
+% ═══════════════════════════════════════════════════════════════════════════════
+\newpage
+\parthead{SECTION 2}{Complete User Guide --- Notebook \& Web UI}
+
+% ─────────────────────────────────────────────────────────────────────────────
+\section{Installation}
+% ─────────────────────────────────────────────────────────────────────────────
+
+Base install (offline --- no AI features, but fully functional):
+
+\begin{lstlisting}
+pip install prepro-auto
+\end{lstlisting}
+
+Optional extras:
+
+\begin{lstlisting}
+pip install "prepro-auto[groq]"        # Groq -- free tier, fastest
+pip install "prepro-auto[openai]"      # OpenAI / GPT
+pip install "prepro-auto[anthropic]"   # Anthropic Claude
+pip install "prepro-auto[gemini]"      # Google Gemini
+pip install "prepro-auto[mistral]"     # Mistral
+pip install "prepro-auto[ai]"          # All five providers at once
+pip install "prepro-auto[ml]"          # LightGBM / XGBoost / CatBoost + ONNX export
+pip install "prepro-auto[timeseries]"  # statsmodels: PACF-guided lags (~35 MB)
+pip install "prepro-auto[timesfm]"     # TimesFM 2.5 + PyTorch: zero-shot forecasting
+pip install "prepro-auto[cfsv2]"       # CFSv2 16-30 day weather (GRIB decoding)
+\end{lstlisting}
+
+\begin{notebox}
+\textbf{Important for Jupyter users:} after installing in a notebook cell with
+\code{\%pip install prepro-auto}, restart the kernel before importing. The \code{prepro\_auto}
+command in a Jupyter cell prints the module object --- it does \textbf{NOT} start the server.
+Inside a notebook use \code{launch\_file(...)} or
+\code{launch(df)} instead. \textbf{On Windows with the \code{[timesfm]} extra}, import
+\code{prepro\_auto} \emph{before} \code{pandas} (see Troubleshooting).
+\end{notebox}
+
+% ─────────────────────────────────────────────────────────────────────────────
+\section{Data Privacy}
+\label{sec:privacy}
+% ─────────────────────────────────────────────────────────────────────────────
+
+\begin{notebox}
+\textbf{What leaves your machine?}
+
+\textbf{The preprocessing engine, the training layer and the zero-shot forecaster are 100\% local.}
+Profiling, cleaning, scaling, encoding, drift, training, forecasting, export, versioning, and
+storage all run in-process with no telemetry. The TimesFM checkpoint is downloaded once from
+Hugging Face (or copied in for an offline plant with \code{TIMESFM\_OFFLINE=1}).
+
+\textbf{The optional AI features and the weather connectors are the only network users.}
+When you enable a provider, \prepro{} sends \textbf{only}: column names and dtypes, a few sample
+values per column (never the full dataset), and a 2-row before/after preview when the AI assistant
+applies a transform. Weather fetches send farm coordinates and a date range to Open-Meteo; the
+returned coordinates are recorded beside the requested ones.
+
+\textbf{PII masking:} Before any sample value leaves the machine,
+\code{app/services/privacy.py} redacts emails, phone numbers, long ID-like numbers and card-like
+patterns; columns whose names suggest PII have \textbf{all} sample values replaced with
+\code{«redacted»}.
+
+\smallskip
+\begin{tabularx}{\linewidth}{L{4cm} L{2cm} X}
+\code{LLM\_MASK\_PII}    & Default: \code{True}  & Redact PII-looking values before egress \\
+\code{LLM\_SEND\_VALUES} & Default: \code{True}  & Set \code{False}: send no raw values at all \\
+\end{tabularx}
+\end{notebox}
+
+% ─────────────────────────────────────────────────────────────────────────────
+\section{Notebook Interface --- All Functions}
+% ─────────────────────────────────────────────────────────────────────────────
+
+All notebook functions live in the \code{prepro\_auto} module. Import once and use throughout your
+notebook.
+
+\bigskip
+
+\subsection*{Guided cleaning in a notebook session}
+Open the workbench, inspect the Clean decision cards and actual-row evidence,
+then approve, override or skip each recommendation. Execute a stage to commit
+a version. Analysis alone does not change the data; review auto-approved cards
+before execution too.
+
+\begin{lstlisting}
+import prepro_auto
+session = prepro_auto.launch_file("sales.csv")
+# Review and execute cleaning in the workbench.
+df = session.current()
+display(df.head())
+\end{lstlisting}
+
+\subsection*{\texttt{prepro\_auto.launch\_file(file\_path, *, domain='general', dataset\_type='tabular', port=None, open\_browser=False)}}
+\subsection*{\texttt{prepro\_auto.launch(df, *, domain='general', dataset\_type='tabular', port=None, open\_browser=False)}}
+\textbf{Returns:} \code{Session}
+
+Open the workbench on a file or a DataFrame. \code{launch\_file} auto-detects encoding and
+delimiter; \code{launch} passes a DataFrame with no file I/O (the original is never modified).
+
+\begin{lstlisting}
+import prepro_auto
+session = prepro_auto.launch_file(r"C:\data\plant_15min.csv", dataset_type="time_series")
+# Click: http://127.0.0.1:8721/workbench?job=...
+\end{lstlisting}
+
+\bigskip
+
+\subsection*{Session --- one dataset, two views}
+
+\code{Session} is a live, two-way link between the notebook and the workbench. Both sides read
+and write \textbf{one} dataset through the same versioning service.
+
+\begin{lstlisting}
+df = session.df                 # the current version (whatever the browser last committed)
+df["log_price"] = np.log1p(df["price"])
+session.update(df)              # a new undoable version; the open tab refreshes by itself
+session.status()                # which version is live, what is still pending review
+session.current()               # explicit pull, with a summary of what changed
+\end{lstlisting}
+
+\smallskip
+\noindent A notebook edit is recorded in the audit log and appears in \code{pipeline.py} as a
+clearly marked manual gap, never silently skipped.
+
+\bigskip
+
+\subsection*{Training from the notebook}
+\label{sec:notebook-train}
+
+\begin{lstlisting}
+# One call, sealed workflow:
+trained = session.train(target="price", business_goal="estimate price", tuning="random")
+print(trained)                      # leaderboard, metric, leakage guarantee
+trained.predict({"location": "Whitefield", "total_sqft": 1200, "bath": 2})
+trained.export("model.joblib")
+
+# The phases, one at a time (each returns what the workbench shows):
+session.plan_split(target="price")            # Phase 1 preview = the split
+session.candidates(target="price")            # Phase 2 ranked, with cited factors
+session.plan_tuning(target="price")           # Phase 3 adapted search spaces
+cmp = session.compare(target="price")         # Phase 4 CV-only leaderboard ...
+cmp.select("lightgbm")                        # ... then the SINGLE test read
+session.ai_plan("estimate price")             # the AI trainer's validated plan
+
+# Forecasting (time-series job): the label is the target H steps ahead
+run = session.train(target="Inj MWh", forecast_horizon=96)
+session.train_horizons(target="Inj MWh", horizons=[4, 16, 96])   # skill vs lead time
+\end{lstlisting}
+
+\bigskip
+
+\subsection*{Time-series helpers}
+
+\begin{lstlisting}
+session.farm([{"name": "WTG-01", "lat": 19.1, "lon": 76.3, "capacity_kw": 2000}])
+session.weather("2026-02-01", "2026-03-31", source="archive", utc_offset_hours=5.5)
+session.physics("wind", apply=True, hub_height_m=100)
+
+# Forecast store
+session.issue_forecasts([run.run_id]); session.reconcile_forecasts()
+session.forecast_accuracy()                    # live MAE/RMSE + skill per lead time
+session.schedule_forecasts([run.run_id], interval_minutes=120)
+
+# Deliverable templates (predicted columns marked PREDICTED in the manifest)
+frame, manifest = session.render_template("day_ahead", path="schedule.csv")
+
+# Zero-shot forecasting with TimesFM 2.5 (nothing fit, scored anyway)
+session.timesfm_check("Inj MWh", 96)           # every readiness check with its number
+tfm = session.timesfm("Inj MWh", 96)           # runs inline; returns when done
+tfm.backtest                                   # MAE/RMSE, skill, coverage, error by lead
+tfm.forecast()                                 # DataFrame: p50 / q10 / q90, all PREDICTED
+tfm.export("forecast.csv"); tfm.export("chart.html")
+tfm.issue()                                    # into the forecast store, one record per lead
+
+# Actual vs every issued prediction, on one axis
+frame, summary = session.forecast_series()
+session.forecast_series_html("compare.html")   # one self-contained file
+\end{lstlisting}
+
+\bigskip
+
+\subsection*{\texttt{prepro\_auto.set\_api\_key(provider, api\_key, *, model=None)}}
+Configure an AI provider for the current session. Held in memory only --- never written to disk.
+
+\begin{lstlisting}
+result = prepro_auto.set_api_key('groq', 'gsk_...')
+# result: {ok: True, verified: True, provider: 'groq', model: 'llama-3.3-70b-versatile'}
+\end{lstlisting}
+
+% ─────────────────────────────────────────────────────────────────────────────
+\section{Web UI --- Step-by-Step Guide}
+% ─────────────────────────────────────────────────────────────────────────────
+
+\noindent\textbf{Starting the web UI:} Open Command Prompt (not Jupyter) and run:
+
+\begin{lstlisting}[language={}]
+prepro_auto                    # default: http://127.0.0.1:8000
+prepro_auto --port 9000        # custom port
+prepro_auto --host 0.0.0.0     # accessible on local network
+\end{lstlisting}
+
+Then open \url{http://127.0.0.1:8000/workbench} in your browser. The sidebar holds
+\textbf{Undo\,/\,Redo}, the \textbf{dark-mode toggle}, the AI-key panel and the live RAM panel.
+
+\subsection*{Step 1 --- Upload}
+\begin{itemize}[noitemsep]
+  \item Drag-and-drop a CSV, Parquet, Excel, or JSON file; pick \textbf{tabular} or \textbf{time series}.
+  \item Encoding and delimiter are auto-detected --- no configuration needed.
+\end{itemize}
+
+\subsection*{Step 2 --- Profile}
+\begin{itemize}[noitemsep]
+  \item \textbf{Profiling runs automatically}; you see types, missing rates, cardinality, sample values,
+        and the quality score with its arithmetic.
+\end{itemize}
+
+\subsection*{Step 3 --- View data}
+\begin{itemize}[noitemsep]
+  \item Toggle between \textbf{Original (raw)} and \textbf{Current}; the view refreshes when a notebook
+        pushes an edit.
+\end{itemize}
+
+\subsection*{Step 4 --- Clean (HITL)}
+\begin{itemize}[noitemsep]
+  \item Tabular: \textbf{Missing Values} | \textbf{Outliers} | \textbf{Scaling} | \textbf{Correlation} |
+        \textbf{Encoding}. Time series: \textbf{Time Index} first, \textbf{Physics} and
+        \textbf{Features} last.
+  \item \textbf{Selecting a stage tab analyzes the current data.} Review the
+        recommendations before executing the stage.
+  \item For each card: \textbf{Approve}, \textbf{Override}, \textbf{Skip}, or \textbf{Drop column}.
+        Methods the data cannot support are shown greyed out with the reason, never hidden.
+  \item \textbf{Execute stage} commits, auto-advances, and persists fitted state.
+\end{itemize}
+
+\subsection*{Step 5 --- Transform}
+\begin{itemize}[noitemsep]
+  \item 18 preset operations; the Expression tab's \textbf{Evaluate} / \textbf{Preview} /
+        \textbf{Approve or Don't apply}; AI assist; interactive charts; before/after dashboard; drift.
+\end{itemize}
+
+\subsection*{Step 6 --- Export}
+\begin{itemize}[noitemsep]
+  \item Cleaned data as CSV or Parquet; audit PDF; \code{pipeline.py} (transform-only).
+  \item Time series: deliverable templates with presets generated from your own columns.
+\end{itemize}
+
+\subsection*{Step 7 --- Train}
+\begin{itemize}[noitemsep]
+  \item Target + business goal $\to$ Phase 1 split preview $\to$ Phase 2 candidates $\to$ Phase 3
+        tuning $\to$ Phase 4 champion (single test read) $\to$ Phase 5 evaluation with metric tiles and
+        the actual-vs-predicted chart.
+  \item Time series: set a \textbf{forecast horizon}; baselines and skill appear on the leaderboard;
+        \textbf{Operational forecasts} for issue / reconcile / accuracy / schedule and the store
+        comparison chart.
+  \item \textbf{Zero-shot forecast with TimesFM 2.5}: pick target and horizon, \textbf{Check readiness}
+        (blocks vs warnings), \textbf{Start forecast}; the result shows metric tiles, the chart and the
+        baseline table, and ends with Download CSV / Open chart as HTML / Issue to store / Discard.
+  \item Every chart has \textbf{Open as HTML}: one self-contained file that opens offline.
+\end{itemize}
+
+% ─────────────────────────────────────────────────────────────────────────────
+\section{All Outputs Explained}
+% ─────────────────────────────────────────────────────────────────────────────
+
+\begin{center}
+\begin{tabularx}{\linewidth}{L{2.7cm} L{3.8cm} L{3.5cm} X}
+\toprule
+\textbf{Output} & \textbf{How to get it} & \textbf{What's in it} & \textbf{Where to use it} \\
+\midrule
+
+Session state
+  & \code{session.state()}
+  & Version, shape and decision status
+  & Check the active dataset and decisions awaiting execution. \\[6pt]
+
+Cleaned\newline DataFrame
+  & \code{session.df} in notebook
+  & Active-version pandas DataFrame
+  & Feed directly into \code{model.fit(X, y)}; push edits back with \code{update()}. \\[6pt]
+
+Cleaned CSV / Parquet
+  & Export step or \code{GET .../export/data?format=}
+  & UTF-8 CSV or column-oriented Parquet
+  & Teammates, BI tools, feature stores, Spark/Dask. \\[6pt]
+
+Audit\newline PDF
+  & Export step or \code{GET .../export/audit}
+  & Every transformation, parameters, before/after stats, approver, quality delta
+  & Compliance documentation, model cards, governance. \\[6pt]
+
+Pipeline script (\code{pipeline.py})
+  & Export step or \code{GET .../export/pipeline}
+  & \textbf{Transform-only} script using stored fitted params; time-series stages replayed.
+  & Production pipelines, Airflow/Prefect, CI/CD, batch jobs. \\[6pt]
+
+Deliverable template CSV
+  & Step 6 templates panel or \code{session.render\_template}
+  & Your column recipes at the chosen step; manifest as \code{\#} header lines; forecast
+    columns marked PREDICTED
+  & Schedule files for grid operators and clients. \\[6pt]
+
+Drift report
+  & \code{POST /api/v1/drift/compare}
+  & Per-column PSI + KS verdict with severity bands
+  & Model monitoring and alerts. \\[6pt]
+
+Trained model bundle
+  & Step 7 Export, or \code{GET .../ml/runs/\{run\_id\}/\newline export?fmt=}
+  & \code{joblib}, scorer \code{.py}, \code{ONNX}, or a training script that re-checks its own metrics
+  & Serve in Python without \prepro{}, or elsewhere via ONNX. \\[6pt]
+
+Forecast CSV \& charts
+  & TimesFM card, Operational forecasts, evaluation charts
+  & PREDICTED-marked forecast with q10/q90; self-contained HTML charts (Plotly + data embedded)
+  & Share a chart that opens offline in any browser; feed the forecast to a schedule. \\
+
+\bottomrule
+\end{tabularx}
+\end{center}
+
+% ─────────────────────────────────────────────────────────────────────────────
+\section{AI Providers Setup}
+% ─────────────────────────────────────────────────────────────────────────────
+
+AI features are entirely optional. The full engine runs offline without any API key.
+AI adds: plain-English transform proposals, column advice, chart requests, and the AI trainer's
+plan. All AI egress is PII-masked (see Section~\ref{sec:privacy}).
+
+\begin{center}
+\begin{tabularx}{\linewidth}{L{2.3cm} L{3cm} L{4cm} L{4cm} L{1.2cm}}
+\toprule
+\textbf{Provider} & \textbf{Best for} & \textbf{Install} & \textbf{Get key} & \textbf{Free?} \\
+\midrule
+Groq
+& Fast, cheap, testing
+& \code{pip install prepro-auto[groq]}
+& \href{https://console.groq.com}{console.groq.com}
+& Yes \\[4pt]
+OpenAI
+& GPT models, strong quality
+& \code{pip install prepro-auto[openai]}
+& \href{https://platform.openai.com}{platform.openai.com}
+& No \\[4pt]
+Anthropic
+& Claude --- reasoning
+& \code{pip install prepro-auto[anthropic]}
+& \href{https://console.anthropic.com}{console.anthropic.com}
+& No \\[4pt]
+Gemini
+& Google integration
+& \code{pip install prepro-auto[gemini]}
+& \href{https://aistudio.google.com}{aistudio.google.com}
+& Yes \\[4pt]
+Mistral
+& European / OpenAI-compatible
+& \code{pip install prepro-auto[mistral]}
+& \href{https://console.mistral.ai}{console.mistral.ai}
+& No \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\bigskip
+\noindent\textbf{Three ways to configure a key:}
+
+\begin{lstlisting}
+# 1. Notebook (safest -- stays in memory only, never written to disk)
+prepro_auto.set_api_key('openai', 'sk-...')
+
+# 2. Web UI -- click 'Configure API key' in the sidebar, paste key, click Test & apply
+
+# 3. .env file (survives restarts -- never use on shared or hosted machines)
+LLM_PROVIDER=groq
+GROQ_API_KEY=gsk_...
+\end{lstlisting}
+
+% ─────────────────────────────────────────────────────────────────────────────
+\section{Troubleshooting}
+% ─────────────────────────────────────────────────────────────────────────────
+
+\begin{description}[style=nextline, leftmargin=0pt]
+
+\item[\textbf{Problem:} \code{prepro\_auto} typed in Jupyter prints the module object]
+\textbf{Solution:} Use \code{prepro\_auto.launch\_file(path)} or \code{prepro\_auto.launch(df)}
+in a notebook. The CLI command only works in a terminal.
+
+\item[\textbf{Problem:} \code{ERR\_CONNECTION\_REFUSED} at \url{http://127.0.0.1:8000}]
+\textbf{Solution:} The server is not running. Open Command Prompt and run \code{prepro\_auto}.
+
+\item[\textbf{Problem:} The TimesFM card says ``not installed in the Python this server runs from'']
+\textbf{Solution:} The extra was installed into a different Python than the one running the server.
+Install into that interpreter (e.g.\ \code{venv\textbackslash Scripts\textbackslash pip install
+"prepro-auto[timesfm]"}) and restart the server.
+
+\item[\textbf{Problem (Windows):} \code{WinError 1114 ... c10.dll} when TimesFM loads]
+\textbf{Solution:} pyarrow ships an old copy of the Microsoft C++ runtime and pandas loads it
+first, after which PyTorch cannot initialise. \prepro{} loads the system runtime before anything
+else when it is imported first --- the server does this on its own; in a notebook, import
+\code{prepro\_auto} \emph{before} \code{pandas}. Otherwise \code{pip install -U pyarrow}.
+
+\item[\textbf{Problem:} ``Issue to forecast store'' refuses on a TimesFM run]
+\textbf{Solution:} Execute the Time Index stage --- the store reconciles actuals against the
+designated time column. CSV and HTML exports work without it.
+
+\item[\textbf{Problem:} The champion's test score cannot be re-run for another model (409)]
+\textbf{Solution:} This is intentional. The test partition is read once, by the champion. Start a
+new run to evaluate a different model.
+
+\item[\textbf{Problem:} \code{UnicodeDecodeError} on CSV load]
+\textbf{Solution:} Use \code{prepro\_auto.launch\_file(path)}; it auto-detects encoding.
+
+\item[\textbf{Problem:} KNN or MICE imputation unavailable on a large dataset]
+\textbf{Solution:} Check \code{GET /api/v1/system/limits}; use median/mode instead, or a machine with
+more RAM. On time series these methods are shown greyed out with the reason.
+
+\item[\textbf{Problem:} Pipeline export uses the median instead of re-running KNN/MICE]
+\textbf{Solution:} Intentional. KNN/MICE cannot be deterministically re-applied to new rows without
+re-fitting on (and leaking) them; the export reuses the median learned at clean time.
+
+\item[\textbf{Problem:} Drift detection returns `no common columns']
+\textbf{Solution:} Ensure both reference and new datasets have the same column names.
+
+\end{description}
+
+\bigskip
+\noindent\rule{\linewidth}{0.4pt}
+
+\bigskip
+\noindent\textbf{Questions, bugs, or feature requests?}\\
+Open an issue at \url{https://github.com/Chilliflex/prepro_auto}\\
+PyPI page: \url{https://pypi.org/project/prepro-auto}\\
+Security disclosures: see \code{SECURITY.md} in the repository.
+
+\end{document}

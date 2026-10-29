@@ -1,0 +1,13 @@
+include README.md
+include PUBLISHING.md
+include CHANGELOG.md
+include SECURITY.md
+include LICENSE
+include requirements.txt
+include .env.example
+recursive-include app/web *.html
+recursive-include app/web/vendor *.js
+global-exclude *.pyc
+global-exclude __pycache__/*
+prune tests
+prune venv

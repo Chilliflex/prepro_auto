@@ -15,7 +15,7 @@ pip install prepro-auto
 
 > Author: [Shivanshu Pandey](https://github.com/Chilliflex) · Package: [pypi.org/project/prepro-auto](https://pypi.org/project/prepro-auto/)
 
-> **About this repo.** `pip install prepro-auto` is the supported way to get PrePro Auto — that's where the working code ships from and stays up to date. This repository hosts the documentation, the full user guide, screenshots, and a runnable example notebook.
+> **About this repo.** This repository contains the application source, tests, SDK, integration helpers, documentation and curated examples. Install the published package with `pip install prepro-auto`, or install this checkout with `python -m pip install -e ".[dev]"`. See [PUBLIC_SOURCE.md](PUBLIC_SOURCE.md) for the contents and setup notes.
 
 ---
 
@@ -757,6 +757,8 @@ After installing a published release, restart existing notebook kernels and app 
 For maintainers preparing this release, see [PUBLISHING.md](https://github.com/Chilliflex/prepro_auto/blob/main/PUBLISHING.md) for build checks, TestPyPI verification and the explicit 4.0.0 upload commands. The distribution remains `prepro-auto`; the Python import and command remain `prepro_auto`.
 
 ## Documentation
+
+- [Repository layout and backup guide](docs/REPOSITORY_LAYOUT.md)
 
 - [Security and expression trust boundary](https://github.com/Chilliflex/prepro_auto/blob/main/SECURITY.md)
 - [Configuration example](https://github.com/Chilliflex/prepro_auto/blob/main/.env.example)

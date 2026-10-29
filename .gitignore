@@ -1,7 +1,98 @@
+# Credentials and secrets
+.env
+.env.*
+!.env.example
+.pypirc
+.pypirc.*
+secrets/
+credentials.json
+service-account*.json
+*.key
+*.pem
+*.p12
+*.pfx
+
+# Python environments and generated files
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+.venv/
+.venv-*/
+venv/
+venv-*/
+env/
+ENV/
+build/
+pip-wheel-metadata/
+
+dist/
+
+# Test and tool caches
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.hypothesis/
+.tox/
+.nox/
+.coverage
+.coverage.*
+coverage.xml
+htmlcov/
+
+# Runtime data: back up separately if needed
+storage/
+outputs/
+private/
+local_data/
+catboost_info/
+*.db
+*.db-*
+*.sqlite
+*.sqlite-*
+*.sqlite3
+*.sqlite3-*
+*.log
+
+# Generated models and downloaded weights
+*.joblib
+*.pkl
+*.pickle
+*.onnx
+*.pt
+*.pth
+*.safetensors
+
+# Loose local datasets; curated examples remain eligible
+/*.csv
+/*.tsv
+/*.xlsx
+/*.xls
+/*.xlsm
+/*.parquet
+/*.pq
+/*.feather
+/*.jsonl
+/*.ndjson
+/docs/Bengaluru_House_Data_clean.csv
+
+# Personal notebooks and editor state
 .ipynb_checkpoints/
+Untitled*.ipynb
+.vscode/
+.idea/
+.claude/
+.codex/
+
+# Operating-system and temporary files
 .DS_Store
 Thumbs.db
-
-# Generated example runtime data
-examples/prepro_auto.db
-examples/storage/
+Desktop.ini
+*.tmp
+*.bak
+*~
+# Private maintainer material
+/README_internal.md
+/integrations/agensi/REVIEW_RESPONSE.md
+/integrations/agensi/VALIDATION.md
+/integrations/agensi/LISTING.md

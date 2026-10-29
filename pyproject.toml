@@ -1,0 +1,122 @@
+[build-system]
+requires = ["setuptools>=77", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "prepro-auto"
+version = "4.0.0"
+description = "AI-assisted, human-in-the-loop preprocessing for tabular and time-series data — profile, clean, transform, forecast and export, with a reproducible pipeline, from a notebook or the web."
+readme = "README.md"
+requires-python = ">=3.10"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Shivanshu Pandey", email = "pandeyshivanshu358@gmail.com" }]
+
+keywords = [
+    "data-preprocessing", "data-cleaning", "machine-learning", "pandas",
+    "data-quality", "feature-engineering", "etl", "data-science",
+    "time-series", "forecasting", "renewable-energy",
+]
+classifiers = [
+    "Development Status :: 5 - Production/Stable",
+    "Intended Audience :: Developers",
+    "Intended Audience :: Science/Research",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+    "Topic :: Software Development :: Libraries :: Python Modules",
+]
+
+# Core dependencies — what `pip install prepro-auto` always needs to run the engine,
+# the web workbench, the REST API, and the notebook bridge.
+dependencies = [
+    "fastapi>=0.110",
+    "uvicorn[standard]>=0.29",
+    "python-multipart>=0.0.9",
+    "pydantic>=2.6",
+    "pydantic-settings>=2.2",
+    "sqlalchemy>=2.0",
+    "pandas>=2.0",
+    "numpy>=1.24",
+    "scikit-learn>=1.3",
+    "scipy>=1.10",
+    "reportlab>=4.0",
+    "pyarrow>=14.0",
+    "openpyxl>=3.1",
+    "xlrd>=2.0.1",
+    "python-dotenv>=1.0",
+    "psutil>=5.9",
+    "nest-asyncio>=1.5",
+]
+
+[project.optional-dependencies]
+# AI features (optional — everything works offline without these).
+groq = ["groq>=0.11"]
+openai = ["openai>=1.40"]
+anthropic = ["anthropic>=0.40"]
+gemini = ["google-generativeai>=0.7"]
+mistral = ["mistralai>=1.0"]
+ai = ["groq>=0.11", "openai>=1.40", "anthropic>=0.40", "google-generativeai>=0.7", "mistralai>=1.0"]
+
+# Time-series extras (~35 MB): statsmodels powers the STL seasonal-residual
+# outlier check and PACF-guided lag suggestions (feature-engineering stage).
+# The core time-series stages (time index, gap-structured fills, Hampel,
+# stuck-sensor) are pure pandas/numpy and need NONE of this.
+timeseries = ["statsmodels>=0.14"]
+
+# Zero-shot forecasting with TimesFM 2.5 (200M, Apache-2.0). Pulls PyTorch, which
+# is far larger than everything else here; the first run fetches the ~800 MB
+# checkpoint into the Hugging Face cache. The <4 pin keeps the 2.5 model class
+# available (TimesFM 3.0's weights are non-commercial and are NOT used).
+timesfm = ["timesfm[torch]>=2.0.2,<4"]
+
+# CFSv2 long-range weather (16-30 day horizons, ~30 MB): GRIB decoding for
+# the NOMADS flxf files. The Open-Meteo connector (0-15 days) needs nothing.
+cfsv2 = ["eccodes>=1.6"]
+
+# Hosted / production deployment (Postgres, object storage, background workers).
+hosting = [
+    "psycopg2-binary>=2.9",
+    "boto3>=1.34",
+    "alembic>=1.13",
+    "celery>=5.3",
+    "redis>=5.0",
+]
+
+# Optional ML boosters + cross-runtime export. The training layer works on
+# scikit-learn alone (HistGradientBoosting fallback); install these for stronger
+# tabular models and ONNX export.
+ml = ["lightgbm>=4.0", "xgboost>=2.0", "catboost>=1.2", "skl2onnx>=1.16", "onnx>=1.15"]
+
+# Development / testing.
+dev = ["pytest>=8.0", "pytest-asyncio>=0.23", "httpx>=0.27", "build>=1.0", "twine>=5.0"]
+
+[project.urls]
+Homepage = "https://github.com/Chilliflex/prepro_auto"
+Repository = "https://github.com/Chilliflex/prepro_auto"
+Documentation = "https://github.com/Chilliflex/prepro_auto#readme"
+Issues = "https://github.com/Chilliflex/prepro_auto/issues"
+Releases = "https://github.com/Chilliflex/prepro_auto/releases"
+
+[project.scripts]
+# A console entry point so users can launch the web workbench from the terminal.
+prepro_auto = "prepro_auto.cli:main"
+
+[tool.setuptools.packages.find]
+# Auto-discover EVERY package under app/ and prepro_auto/ so the whole project —
+# engine + ML training layer (app/ml) + zero-shot forecasting (app/foundation) +
+# web UI + notebook bridge — ships with `pip install prepro-auto`. Adding a new
+# sub-package no longer requires editing a hand-maintained list (which is how
+# app.ml got missed before b5).
+include = ["prepro_auto*", "app*"]
+exclude = ["tests*", "scripts*", "sdk*", "examples*", "storage*", "docs*", "venv*"]
+
+[tool.setuptools.package-data]
+# Bundle the web UIs so the workbench renders after install, and the vendored
+# Plotly bundle so the evaluation and forecast charts work offline.
+"app.web" = ["*.html", "vendor/*.js"]
+
+[tool.setuptools.exclude-package-data]
+"*" = ["*.pyc", "__pycache__/*"]
