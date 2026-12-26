@@ -118,6 +118,12 @@ def workbench_ui():
     return FileResponse(_WEB_DIR / "workbench.html", headers=_NO_CACHE)
 
 
+@app.get("/forecast-report", include_in_schema=False)
+def forecast_report_ui(job: str = ""):
+    """Chart and metrics page of a forecasting job (?job=<id>)."""
+    return FileResponse(_WEB_DIR / "forecast_report.html", headers=_NO_CACHE)
+
+
 @app.get("/train", include_in_schema=False)
 def train_ui(job: str = ""):
     """The standalone training page predates the phased workflow (split ->

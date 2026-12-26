@@ -148,6 +148,45 @@ def capture_card_evidence(job, df, cards, db):
         storage.save_bytes(_key(card), json.dumps(evidence, ensure_ascii=False, allow_nan=False).encode("utf-8"))
 
 
+def capture_frame_evidence(card, job, frame, positions, *, kind, criterion,
+                           statistics=None, matching_rows=None, focus_columns=None,
+                           row_number_note=None, sample_note=None, tables=None):
+    """Evidence built from a frame the caller prepared (the forecasting stages:
+    the gridded series with its flags, a fold table, sampled forecast rows).
+    Same payload shape as build_evidence, so the same viewer renders it; `tables`
+    carries extra named tables (list of row dicts) for callers that need them."""
+    columns = [str(c) for c in frame.columns][:24]
+    focus = [c for c in (focus_columns or []) if c in columns]
+    rows = [{"row_number": int(i) + 1, "index_label": _value(frame.index[int(i)]),
+             "values": {c: _value(frame[c].iloc[int(i)]) for c in columns}}
+            for i in positions]
+    evidence = {
+        "available": True, "decision_id": card.id, "source_version": job.active_version or 0,
+        "source_shape": list(frame.shape), "sample_kind": kind, "criterion": criterion,
+        "matching_rows": matching_rows, "statistics": statistics or {}, "columns": columns,
+        "focus_columns": focus, "rows": rows,
+        "columns_omitted": max(0, len(frame.columns) - len(columns)),
+        "row_number_note": row_number_note or (
+            "Row numbers are 1-based positions on the regular time grid built from the "
+            "analysed dataset version (one row per period); the index label is the period start."),
+        "sample_note": sample_note or (
+            "Real values, saved when this card was generated. The sample supports review; "
+            "it does not prove a suggested change is correct."),
+    }
+    if tables:
+        evidence["tables"] = tables
+    storage.save_bytes(_key(card), json.dumps(_jsonable(evidence), ensure_ascii=False,
+                                              allow_nan=False).encode("utf-8"))
+
+
+def _jsonable(o):
+    if isinstance(o, dict):
+        return {str(k): _jsonable(v) for k, v in o.items()}
+    if isinstance(o, (list, tuple)):
+        return [_jsonable(v) for v in o]
+    return _value(o)
+
+
 def delete_card_evidence(card):
     """Remove a sample when its owning card is discarded or re-analysed."""
     storage.delete(_key(card))

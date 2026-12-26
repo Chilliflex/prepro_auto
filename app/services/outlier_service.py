@@ -161,16 +161,27 @@ def _run_ts_outlier_stage(job: PipelineJob, df, db: Session,
         hampel_window, hampel_flags, stuck_threshold, stuck_report, HAMPEL_K,
     )
 
+    from app.services.forecast_stage_service import (
+        forecast_target, is_forecast_column, target_handoff_card)
+
     tcol = _require_ts_ready(job, df)
     freq_sec = (job.ts_meta or {}).get("freq_seconds")
     window = hampel_window(freq_sec)
     order = df[tcol].sort_values(kind="stable", na_position="last").index
     created: list[DecisionCard] = []
+    fc_target = forecast_target(job)
 
     for col in df.columns:
-        if col == tcol or "__was_" in str(col):
+        if col == tcol or "__was_" in str(col) or is_forecast_column(col):
             continue
         if not pd.api.types.is_numeric_dtype(df[col]):
+            continue
+        if col == fc_target:
+            # Spikes and frozen runs of the forecast target are reviewed as
+            # flags in Forecast · Quality flags; nothing is replaced here.
+            created.append(target_handoff_card(
+                job, STAGE_NAME, str(col),
+                "Sudden changes and repeated values are not replaced or masked."))
             continue
         s = pd.to_numeric(df[col].loc[order], errors="coerce").reset_index(drop=True)
         n_obs = int(s.notna().sum())

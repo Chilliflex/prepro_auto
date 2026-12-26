@@ -33,8 +33,14 @@ console.log("stage-list block:");
 ok(JSON.stringify(m.STAGES) === JSON.stringify(["missing_values","outliers","scaling","correlation","encoding"]),
    "default STAGES is the 5 tabular stages");
 ok(m.CUR_STAGE === "missing_values", "default CUR_STAGE is missing_values");
-ok(JSON.stringify(m.stagesFor("time_series")) === JSON.stringify(["time_index","missing_values","outliers","scaling","correlation","encoding","ts_physics","ts_features"]),
-   "stagesFor(time_series) includes physics + features");
+ok(JSON.stringify(m.stagesFor("time_series")) === JSON.stringify(["time_index","fc_describe","fc_quality",
+     "missing_values","outliers","scaling","correlation","encoding","ts_physics","ts_features",
+     "fc_site","fc_drivers","fc_known","fc_split","fc_exp_target","fc_exp_lead","fc_exp_drivers","fc_exp_pool","fc_exp_extra","fc_exp_features","fc_exp_loss","fc_exp_settings","fc_after","fc_holdout"]),
+   "stagesFor(time_series): describe + flag the target before any cleaning stage, model stages last");
+ok(m.stagesFor("time_series").indexOf("fc_quality") < m.stagesFor("time_series").indexOf("missing_values"),
+   "the forecast target is flagged before the stage that could fill it");
+ok(m.stagesFor("time_series").every(s => typeof m.STAGE_LABELS[s] === "string"),
+   "every time-series stage has a label");
 ok(m.STAGE_LABELS.ts_features === "Features" && m.STAGE_LABELS.ts_physics === "Physics",
    "STAGE_LABELS names the physics and feature stages");
 ok(JSON.stringify(m.stagesFor("tabular")) === JSON.stringify(["missing_values","outliers","scaling","correlation","encoding"]),

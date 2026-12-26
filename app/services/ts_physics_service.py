@@ -72,7 +72,8 @@ def detect_role_columns(df: pd.DataFrame, tcol: str) -> dict:
         best = None
         for col in df.columns:
             c = str(col)
-            if col == tcol or "__was_" in c or not pd.api.types.is_numeric_dtype(df[col]):
+            if col == tcol or "__was_" in c or "__fc_" in c \
+                    or not pd.api.types.is_numeric_dtype(df[col]):
                 continue
             name_hit = bool(pat.search(c))
             if not name_hit:

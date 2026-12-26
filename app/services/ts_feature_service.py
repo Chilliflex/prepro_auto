@@ -132,7 +132,7 @@ def run_ts_feature_stage(
     windows = rolling_windows(freq_sec, n)
 
     for col in df.columns:
-        if col == tcol or "__was_" in str(col):
+        if col == tcol or "__was_" in str(col) or "__fc_" in str(col):
             continue
         if not pd.api.types.is_numeric_dtype(df[col]):
             continue

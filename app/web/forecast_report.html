@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Forecast report</title>
+<style>
+  :root{
+    --bg:#eef1f5; --ink:#111620; --paper:#f5f7f9; --card:#ffffff; --line:#e1e6ec;
+    --accent:#c2410c; --accent2:#0f766e; --muted:#667085; --band:rgba(15,118,110,.16);
+    --simple:#98a2b3;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{ --bg:#0f1319; --ink:#e6e9ef; --paper:#161b23; --card:#1b212b; --line:#2b333f;
+      --accent:#fb923c; --accent2:#2dd4bf; --muted:#98a2b3; --band:rgba(45,212,191,.18); --simple:#667085; }
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:'IBM Plex Sans',system-ui,sans-serif;line-height:1.5}
+  header{background:#111620;color:#fff;padding:18px 24px}
+  header h1{margin:0;font-family:'Fraunces',Georgia,serif;font-size:22px;font-weight:700}
+  header p{margin:4px 0 0;color:#c7ccd6;font-size:13px}
+  main{max-width:1200px;margin:0 auto;padding:20px 16px 48px}
+  .panel{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px 18px;margin-bottom:16px}
+  h2{font-size:16px;margin:0 0 10px}
+  .muted{color:var(--muted);font-size:13px}
+  .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:16px}
+  .kpi{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+  .kpi .v{font-size:24px;font-weight:600;font-variant-numeric:tabular-nums}
+  .kpi .l{font-size:12px;color:var(--muted)}
+  .grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px}
+  table{border-collapse:collapse;width:100%;font-size:13px;font-variant-numeric:tabular-nums}
+  th,td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:right}
+  th:first-child,td:first-child{text-align:left}
+  th{color:var(--muted);font-weight:500}
+  .plot{width:100%;min-height:340px}
+  .small{min-height:240px}
+  .tabs{display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap}
+  .tabs button{border:1px solid var(--line);background:var(--paper);color:var(--ink);border-radius:6px;padding:4px 10px;cursor:pointer;font-size:13px}
+  .tabs button.on{background:var(--accent2);border-color:var(--accent2);color:#fff}
+  .err{color:var(--accent)}
+  code{font-family:'IBM Plex Mono',monospace;font-size:12px}
+</style>
+</head>
+<body>
+<header><h1>Forecast report</h1><p id="sub">Loading…</p></header>
+<main id="main"><div class="panel muted">Loading the report…</div></main>
+<script>
+const API = "/api/v1";
+const job = new URLSearchParams(location.search).get("job") || "";
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const fmt = (x, d=2) => (x === null || x === undefined || Number.isNaN(x)) ? "–" : Number(x).toFixed(d);
+const NAMES = {target:"Actual", baseline:"Simple forecast", model:"Model", "model, corrected":"Model, corrected",
+               previous:"Previous model", p10:"P10", p90:"P90"};
+const nice = n => NAMES[n] || n;
+
+function loadPlotly(){
+  return new Promise((ok, bad) => {
+    if (window.Plotly) return ok();
+    const s = document.createElement("script"); s.src = "/vendor/plotly.js"; s.onload = ok; s.onerror = bad;
+    document.head.appendChild(s);
+  });
+}
+function layout(extra){
+  return Object.assign({paper_bgcolor:"rgba(0,0,0,0)", plot_bgcolor:"rgba(0,0,0,0)",
+    font:{color:css("--ink"), size:12}, margin:{l:50,r:12,t:10,b:40},
+    xaxis:{gridcolor:css("--line"), zeroline:false}, yaxis:{gridcolor:css("--line"), zeroline:false},
+    legend:{orientation:"h", y:-0.18}, hovermode:"x unified"}, extra || {});
+}
+const CFG = {displaylogo:false, responsive:true, modeBarButtonsToRemove:["lasso2d","select2d"]};
+const colour = n => ({target:css("--ink"), baseline:css("--simple"), model:css("--accent2"),
+                      "model, corrected":css("--accent"), previous:css("--muted")}[n] || css("--muted"));
+
+function seriesChart(el, s){
+  const tr = [];
+  if (s.p10 && s.p90){
+    tr.push({x:s.time, y:s.p90, type:"scatter", mode:"lines", line:{width:0}, hoverinfo:"skip", showlegend:false});
+    tr.push({x:s.time, y:s.p10, type:"scatter", mode:"lines", line:{width:0}, fill:"tonexty",
+             fillcolor:css("--band"), name:"P10–P90", hovertemplate:"P10 %{y:.2f}<extra></extra>"});
+  }
+  const order = ["baseline", "model", "model, corrected"].filter(n => s[n]);
+  for (const n of order) tr.push({x:s.time, y:s[n], type:"scatter", mode:"lines", name:nice(n),
+    line:{color:colour(n), width: n === "baseline" ? 1.2 : 1.8, dash: n === "baseline" ? "dot" : "solid"}});
+  tr.push({x:s.time, y:s.target, type:"scatter", mode:"lines", name:"Actual", line:{color:colour("target"), width:1.4}});
+  const n = s.time.length, start = s.time[Math.max(0, n - 7 * 96)];
+  Plotly.newPlot(el, tr, layout({xaxis:{gridcolor:css("--line"), range:[start, s.time[n-1]],
+    rangeslider:{visible:true, thickness:.08}}, yaxis:{gridcolor:css("--line"), title:{text:""}}}), CFG);
+}
+function barChart(el, rows, key, names){
+  const tr = names.map(n => ({x:rows.map(r => String(r[key])), y:rows.map(r => r[n]), type:"bar", name:nice(n),
+    marker:{color:colour(n)}, hovertemplate:`${nice(n)} %{y:.3f}<extra></extra>`}));
+  Plotly.newPlot(el, tr, layout({barmode:"group", margin:{l:46,r:8,t:6,b:36},
+    xaxis:{type:"category", gridcolor:"rgba(0,0,0,0)"}, yaxis:{gridcolor:css("--line"), title:{text:"MAE"}}}), CFG);
+}
+function metricsTable(rows){
+  return `<table><thead><tr><th>Forecast</th><th>Periods</th><th>MAE</th><th>RMSE</th><th>Mean error</th></tr></thead><tbody>`
+    + rows.map(r => `<tr><td>${esc(nice(r.name))}</td><td>${(r.n||0).toLocaleString()}</td><td>${fmt(r.MAE,3)}</td>
+      <td>${fmt(r.RMSE,3)}</td><td>${fmt(r.bias,3)}</td></tr>`).join("") + `</tbody></table>`;
+}
+function breakdownPanel(id, b, names){
+  const keys = [["window","Test window"],["lead","Period of the run"],["hour","Hour of day"],["month","Month"]]
+    .filter(([k]) => (b[k]||[]).length);
+  const html = `<div class="tabs" id="${id}-tabs">` + keys.map(([k,l], i) =>
+    `<button data-k="${k}" class="${i ? "" : "on"}">${l}</button>`).join("") + `</div><div class="plot small" id="${id}-plot"></div>`;
+  return {html, mount(){
+    const draw = k => barChart(document.getElementById(`${id}-plot`), b[k], k, names);
+    document.querySelectorAll(`#${id}-tabs button`).forEach(btn => btn.onclick = () => {
+      document.querySelectorAll(`#${id}-tabs button`).forEach(x => x.classList.toggle("on", x === btn)); draw(btn.dataset.k); });
+    if (keys.length) draw(keys[0][0]);
+  }};
+}
+function block(title, intro, blk, id){
+  if (!blk) return {html:"", mount(){}};
+  const names = blk.forecasts.filter(n => n !== "previous");
+  const bd = breakdownPanel(id, blk.breakdown, names);
+  const rng = blk.ranges ? `<p class="muted">Ranges: ${fmt(100*blk.ranges.below_p10,1)} % of the actuals fell below P10 and
+     ${fmt(100*blk.ranges.above_p90,1)} % above P90 (10 % each is honest); mean width ${fmt(blk.ranges.mean_width,2)}.</p>` : "";
+  return {html:`<section class="panel"><h2>${title}</h2><p class="muted">${intro}</p>
+      <div class="plot" id="${id}-series"></div>${blk.truncated ? '<p class="muted">The chart shows the most recent periods.</p>' : ""}
+      ${rng}</section>
+      <div class="grid2"><section class="panel"><h2>Error</h2>${metricsTable(blk.metrics)}</section>
+      <section class="panel"><h2>Error broken down</h2>${bd.html}</section></div>`,
+    mount(){ seriesChart(document.getElementById(`${id}-series`), blk.series); bd.mount(); }};
+}
+
+async function main(){
+  const main = document.getElementById("main");
+  if (!job){ main.innerHTML = `<div class="panel err">Open this page with <code>?job=&lt;dataset id&gt;</code>.</div>`; return; }
+  let r;
+  try{
+    const res = await fetch(`${API}/datasets/${encodeURIComponent(job)}/forecasting/report`);
+    r = await res.json();
+    if (!res.ok) throw new Error(r.detail || "The report could not be built.");
+  }catch(e){ main.innerHTML = `<div class="panel err">${esc(e.message)}</div>`; return; }
+  document.getElementById("sub").textContent = `${r.file} · forecasting '${r.target}'`;
+  const m = Object.fromEntries((r.backtest?.metrics || []).map(x => [x.name, x]));
+  const h = r.holdout?.latest;
+  const hm = h ? Object.fromEntries(h.table.map(x => [x.name, x])) : {};
+  const best = m["model, corrected"] || m.model;
+  const kpis = [
+    [fmt(m.baseline?.MAE, 2), "Simple forecast, test windows (MAE)"],
+    [fmt(best?.MAE, 2), (m["model, corrected"] ? "Model with correction" : "Model") + ", test windows (MAE)"],
+    [m.baseline && best ? fmt(100 * (1 - best.MAE / m.baseline.MAE), 1) + " %" : "–", "Better than the simple forecast"],
+    [h ? fmt((hm["model, corrected"] || hm.model).MAE, 2) : "sealed", h ? "Hold-out (MAE)" + (h.information_only ? ", information only" : "") : "Hold-out not read yet"],
+  ];
+  const spec = r.spec || {};
+  const facts = [
+    `What the model predicts: <code>${esc(spec.target || spec.baseline)}</code>`,
+    r.drivers.length ? `Weather: ${r.drivers.map(esc).join(", ")}` : "No weather",
+    Object.keys(r.known_ahead || {}).length ? `Known-ahead inputs: ${Object.keys(r.known_ahead).map(esc).join(", ")}` : "",
+    r.pool.length ? `Trained together with ${r.pool.length} other series` : "",
+    r.after?.bias ? `Bias correction: ${esc(r.after.bias.method)} over ${r.after.bias.days} days` : "No bias correction",
+    r.after?.ranges ? "P10–P90 ranges" : "",
+  ].filter(Boolean);
+  const bt = block("Test windows", "Every forecast here was made by a model trained only on earlier data, as a live run would have been. Night and flagged periods are not scored.", r.backtest, "bt");
+  const ho = r.holdout?.series ? block("Hold-out", "The final check on data no decision was made on." + (h?.information_only ? " It has been read before, so it is information only." : ""), r.holdout.series, "ho") : {html:"", mount(){}};
+  main.innerHTML = `<div class="kpis">${kpis.map(([v,l]) => `<div class="kpi"><div class="v">${v}</div><div class="l">${l}</div></div>`).join("")}</div>
+    <div class="panel"><h2>The model</h2><p class="muted">${facts.join(" · ")}</p></div>
+    ${r.backtest ? bt.html : '<div class="panel muted">No test-window forecasts are stored yet: execute a Model step.</div>'}${ho.html}
+    ${r.live && r.live.runs.length ? `<section class="panel"><h2>Live runs (shadow)</h2>
+      <p class="muted">${esc(r.live.note)} Scored on delivered periods whose readings have arrived:
+      model ${fmt(r.live.MAE,2)} against ${fmt(r.live.MAE_baseline,2)} for the simple forecast, over ${(r.live.scored||0).toLocaleString()} periods.</p>
+      <table><thead><tr><th>Run</th><th>Delivered</th><th>Verified</th><th>MAE</th><th>Simple forecast</th></tr></thead><tbody>
+      ${r.live.runs.slice(-30).reverse().map(x => `<tr><td>${esc(x.issue)}</td><td>${x.delivered}</td><td>${x.verified}</td>
+        <td>${fmt(x.MAE,2)}</td><td>${fmt(x.MAE_baseline,2)}</td></tr>`).join("")}</tbody></table></section>` : ""}`;
+  try{ await loadPlotly(); bt.mount(); ho.mount(); }
+  catch(e){ main.insertAdjacentHTML("beforeend", `<div class="panel err">The charts could not be drawn: ${esc(e.message)}</div>`); }
+}
+main();
+</script>
+</body>
+</html>

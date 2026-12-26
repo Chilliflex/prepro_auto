@@ -8,9 +8,11 @@ that old copy is in the process, PyTorch's c10.dll — built against a newer
 runtime — cannot initialise (`WinError 1114`). Windows resolves a DLL by
 name against what is already loaded, so loading the system's own, newer
 msvcp140.dll FIRST lets both libraries share it. That is a single ctypes
-call, and it runs only when PyTorch is installed (the TimesFM extra). If it
-cannot (no C++ redistributable), importing torch before pandas is the
-fallback. PREPRO_NO_TORCH_PRELOAD=1 turns both off — then upgrade pyarrow.
+call, and it runs only when PyTorch is installed (the TimesFM extra) or
+LightGBM is (the ml extra): LightGBM built against the newer runtime fails the
+same way, with an access violation on its first training call. If the call
+cannot run (no C++ redistributable), importing the library before pandas is
+the fallback. PREPRO_NO_TORCH_PRELOAD=1 turns both off — then upgrade pyarrow.
 
 It cannot help a process that imported pandas BEFORE this package (a
 notebook that does `import pandas as pd, prepro_auto`); the model status
@@ -20,15 +22,20 @@ message says what to do in that case.
 from __future__ import annotations
 
 
+# Libraries that need the newer C++ runtime loaded before pyarrow's copy.
+_NEEDS_NEW_RUNTIME = ("torch", "lightgbm")
+
+
 def _preload_msvc_runtime() -> str:
-    """Returns what was done: 'runtime' | 'torch' | 'skipped' | 'failed'."""
+    """Returns what was done: 'runtime' | 'torch' | 'lightgbm' | 'skipped' | 'failed'."""
     import importlib.util
     import os
     import sys
 
     if sys.platform != "win32" or os.environ.get("PREPRO_NO_TORCH_PRELOAD"):
         return "skipped"
-    if importlib.util.find_spec("torch") is None:
+    present = [m for m in _NEEDS_NEW_RUNTIME if importlib.util.find_spec(m) is not None]
+    if not present:
         return "skipped"
     try:
         import ctypes
@@ -38,8 +45,8 @@ def _preload_msvc_runtime() -> str:
     except OSError:
         pass
     try:
-        import torch  # noqa: F401  (the import itself is the fallback)
-        return "torch"
+        importlib.import_module(present[0])   # the import itself is the fallback
+        return present[0]
     except Exception:  # noqa: BLE001 - status() reports the real reason later
         return "failed"
 

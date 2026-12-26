@@ -24,6 +24,9 @@ class StageExecuteResponse(BaseModel):
     row_count: int
     column_count: int
     transformations: list[TransformationOut]
+    # Forecasting stages (fc_*) only: what the execution recorded (the
+    # description's readiness, the quality summary, the fold plan, the model).
+    forecast: dict | None = None
 
 
 class SnapshotOut(BaseModel):

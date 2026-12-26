@@ -26,7 +26,8 @@ class TestPreload:
         monkeypatch.setattr(sys, "platform", "win32")
         real = importlib.util.find_spec
         monkeypatch.setattr(importlib.util, "find_spec",
-                            lambda n, *a, **k: None if n == "torch" else real(n, *a, **k))
+                            lambda n, *a, **k: None if n in app_pkg._NEEDS_NEW_RUNTIME
+                            else real(n, *a, **k))
         assert app_pkg._preload_msvc_runtime() == "skipped"
 
     def test_loads_the_system_runtime_by_name_first(self, monkeypatch):
@@ -54,7 +55,8 @@ class TestPreload:
             raise OSError("not found")
         monkeypatch.setattr(ctypes, "WinDLL", no_dll, raising=False)
         out = app_pkg._preload_msvc_runtime()
-        assert out in ("torch", "failed")          # imported torch, or reported that it could not
+        # imported the library, or reported that it could not
+        assert out in (*app_pkg._NEEDS_NEW_RUNTIME, "failed")
 
     def test_preload_runs_before_any_submodule(self):
         import re
@@ -63,7 +65,7 @@ class TestPreload:
         # no real import of pandas/pyarrow may precede the preload (the docstring
         # may mention them; a statement may not)
         assert not re.search(r"^\s*(import|from)\s+(pandas|pyarrow)\b", src, re.M)
-        assert app_pkg.PRELOAD in ("runtime", "torch", "skipped", "failed")
+        assert app_pkg.PRELOAD in ("runtime", "skipped", "failed", *app_pkg._NEEDS_NEW_RUNTIME)
 
     @pytest.mark.skipif(sys.platform != "win32" or importlib.util.find_spec("torch") is None,
                         reason="the clash is Windows + torch only")

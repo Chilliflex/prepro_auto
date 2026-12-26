@@ -105,6 +105,13 @@ def execute_stage(job_id: str, stage_name: str, db: Session) -> dict:
 
     df = load_active_dataframe(job, db)
 
+    # Forecasting stages (fc_*) do not edit readings: they record a confirmed
+    # description, add flag columns, or accept/reject a tested change. Their
+    # execution lives with the stage service, which owns that state.
+    if stage_name.startswith("fc_"):
+        from app.services.forecast_stage_service import execute_forecast_stage
+        return execute_forecast_stage(job, stage_name, cards, df, db)
+
     applied = 0
     skipped_pending = 0
     transformations = []

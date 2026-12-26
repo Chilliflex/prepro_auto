@@ -112,7 +112,8 @@ def compute_ts_quality(df: pd.DataFrame, time_column: str | None = None,
             analysis = None
 
     tcol = chosen["column"] if chosen else None
-    data_cols = [c for c in df.columns if c != tcol and "__was_" not in str(c)]
+    data_cols = [c for c in df.columns if c != tcol and "__was_" not in str(c)
+                 and "__fc_" not in str(c)]
     # Engineered feature columns (lags/rolling/calendar) are DERIVED from the
     # raw signals: their NaN heads are by construction and their values copy
     # the base column's anomalies, so quality is measured on raw columns only.

@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "prepro-auto"
-version = "4.0.0"
+version = "4.1.0"
 description = "AI-assisted, human-in-the-loop preprocessing for tabular and time-series data — profile, clean, transform, forecast and export, with a reproducible pipeline, from a notebook or the web."
 readme = "README.md"
 requires-python = ">=3.10"
@@ -75,6 +75,12 @@ timesfm = ["timesfm[torch]>=2.0.2,<4"]
 # CFSv2 long-range weather (16-30 day horizons, ~30 MB): GRIB decoding for
 # the NOMADS flxf files. The Open-Meteo connector (0-15 days) needs nothing.
 cfsv2 = ["eccodes>=1.6"]
+
+# Forecasting stages (run-table workflow). LightGBM is the learner (without it
+# scikit-learn's histogram boosting is used); pvlib is needed only for a solar
+# plant (clear-sky sunlight on the panels).
+forecast = ["lightgbm>=4.0"]
+solar = ["pvlib>=0.11"]
 
 # Hosted / production deployment (Postgres, object storage, background workers).
 hosting = [

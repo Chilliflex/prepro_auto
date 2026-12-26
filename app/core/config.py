@@ -24,7 +24,7 @@ class Settings(BaseSettings):
 
     # ── App ────────────────────────────────────────────────
     APP_NAME: str = "PrePro Auto"
-    APP_VERSION: str = "4.0.0"  # Keep aligned with the release in pyproject.toml.
+    APP_VERSION: str = "4.1.0"  # Keep aligned with the release in pyproject.toml.
     APP_ENV: str = "local"          # local | docker | production
     DEBUG: bool = Field(False, validation_alias=AliasChoices("PREPRO_AUTO_DEBUG", "DEBUG"))
     API_PREFIX: str = "/api/v1"
@@ -130,6 +130,25 @@ class Settings(BaseSettings):
                 return True
             return mode
         return value
+
+    @classmethod
+    def settings_customise_sources(cls, settings_cls, init_settings, env_settings,
+                                   dotenv_settings, file_secret_settings):
+        """DEBUG has two names. Each source gives it under one name (inside a
+        source PREPRO_AUTO_DEBUG wins over DEBUG) before the sources are merged,
+        so the usual order holds: arguments, then the environment, then .env.
+        Merged under both names, the first name would win wherever it came from."""
+        def one_name(source):
+            def read():
+                data = dict(source())
+                if "PREPRO_AUTO_DEBUG" in data or "prepro_auto_debug" in data:
+                    v = data.pop("PREPRO_AUTO_DEBUG", data.pop("prepro_auto_debug", None))
+                    data.pop("DEBUG", None)
+                    data.pop("debug", None)
+                    data["DEBUG"] = v
+                return data
+            return read
+        return (init_settings, one_name(env_settings), one_name(dotenv_settings), file_secret_settings)
 
     @property
     def allowed_extensions_set(self) -> set[str]:

@@ -121,6 +121,8 @@ The UI server and notebook must use the same database/storage configuration. Rec
 | `pip install optuna` | Bayesian hyperparameter search support |
 | `pip install "prepro-auto[timeseries]"` | Additional time series statistical methods |
 | `pip install "prepro-auto[timesfm]"` | TimesFM forecasting with PyTorch support |
+| `pip install "prepro-auto[forecast]"` | LightGBM for the forecasting stages (beta) |
+| `pip install "prepro-auto[solar]"` | Clear-sky calculations for solar plants |
 | `pip install "prepro-auto[cfsv2]"` | CFSv2 weather file decoding |
 | `pip install "prepro-auto[hosting]"` | Database, storage and worker clients |
 | `pip install "prepro-auto[dev]"` | Testing, building and publishing tools |
@@ -738,6 +740,25 @@ Start the server and open `/docs` for generated request/response schemas. `/api/
 
 Use the exact job ID from the UI or `session.job_id` for dataset routes. Re-uploading a filename does not attach an API client to its earlier job.
 
+## Forecasting stages (beta)
+
+Upload a dataset as a time series and use the **Forecast** tabs in the workbench.
+Each stage proposes cards that you approve or change; results appear at
+`/forecast-report?job=<id>`.
+
+```cmd
+python -m pip install "prepro-auto[forecast,solar]"
+```
+
+LightGBM is optional (scikit-learn is used without it); pvlib is needed only for
+solar plants. The Weather stage sends the site's coordinates to Open-Meteo, whose
+free service is for non-commercial use.
+
+## Updating to 4.1.0
+
+Version 4.1.0 adds the forecasting stages and changes no existing API. Coming from
+3.x, read the 4.0.0 notes below first.
+
 ## Updating to 4.0.0
 
 Version 4.0.0 removes the one-call automatic cleaning API and the bulk cleaning
@@ -749,12 +770,12 @@ export the fitted training pipeline; review its input contract before connecting
 a frontend.
 
 ```cmd
-python -m pip install --upgrade "prepro-auto==4.0.0"
+python -m pip install --upgrade "prepro-auto==4.1.0"
 ```
 
 After installing a published release, restart existing notebook kernels and app servers. Copy the edited dataset's connection URL before restarting, then use `prepro_auto.connect(...)` to resume its stored history. Keep the same database/storage configuration. Pending CV comparisons must be rerun after a restart; completed saved model runs remain available.
 
-For maintainers preparing this release, see [PUBLISHING.md](https://github.com/Chilliflex/prepro_auto/blob/main/PUBLISHING.md) for build checks, TestPyPI verification and the explicit 4.0.0 upload commands. The distribution remains `prepro-auto`; the Python import and command remain `prepro_auto`.
+For maintainers preparing this release, see [PUBLISHING.md](https://github.com/Chilliflex/prepro_auto/blob/main/PUBLISHING.md) for build checks, TestPyPI verification and the explicit 4.1.0 upload commands. The distribution remains `prepro-auto`; the Python import and command remain `prepro_auto`.
 
 ## Documentation
 

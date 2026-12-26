@@ -1051,6 +1051,11 @@
         </div>
         <div id="mlForecastRow" style="display:none">
           <div class="subhead">Forecast (time series)</div>
+          <p class="hint" style="border-left:3px solid var(--accent);padding-left:8px"><b>Legacy row-shift forecast.</b>
+            For time series, use the <b>Forecast</b> stages instead (the default): there each forecast reads only
+            what had arrived and what weather was published by its run time, it is tested on calendar windows
+            and a sealed hold-out, and the same code runs live. On a wind farm it was 10.8 % more accurate than
+            this mode with the arrival delay respected. This mode is kept for comparison only.</p>
           <p class="hint">Predict the target N steps AHEAD. The label becomes the future value; a purge
             gap of N rows separates train from test and every walk-forward fold from its validation
             window, so no training label comes from the rows that judge it. Persistence
@@ -1389,10 +1394,29 @@ const API = "/api/v1";
 const BASE_STAGES = ["missing_values","outliers","scaling","correlation","encoding"];
 // Time-series jobs get the Time Index stage FIRST (parse -> sort -> dedupe ->
 // grid); tabular jobs never see it (the server refuses it for them anyway).
-function stagesFor(t){ return t==="time_series" ? ["time_index"].concat(BASE_STAGES).concat(["ts_physics","ts_features"]) : BASE_STAGES.slice(); }
+// The forecasting stages (run-table workflow). Each proposes cards; nothing is
+// applied until its cards are reviewed and the stage is executed.
+//   FC_FIRST  right after the Time Index, BEFORE any stage that could edit a
+//             column: once the forecast target is described and flagged, the
+//             Missing Values and Outliers stages leave it as measured.
+//   FC_MODEL  after the cleaning stages: weather (optional) -> split plan ->
+//             model steps -> hold-out.
+const FC_FIRST = ["fc_describe","fc_quality"];
+const FC_MODEL = ["fc_site","fc_drivers","fc_known","fc_split","fc_exp_target","fc_exp_lead","fc_exp_drivers","fc_exp_pool","fc_exp_extra","fc_exp_features","fc_exp_loss","fc_exp_settings","fc_after","fc_holdout"];
+const FC_STAGES = FC_FIRST.concat(FC_MODEL);
+function stagesFor(t){ return t==="time_series" ? ["time_index"].concat(FC_FIRST).concat(BASE_STAGES).concat(["ts_physics","ts_features"]).concat(FC_MODEL) : BASE_STAGES.slice(); }
 let DATASET_TYPE="tabular";
 let STAGES = stagesFor(DATASET_TYPE);
-const STAGE_LABELS = {time_index:"Time Index",missing_values:"Missing Values",outliers:"Outliers",scaling:"Scaling",correlation:"Correlation",encoding:"Encoding",ts_physics:"Physics",ts_features:"Features"};
+const STAGE_LABELS = {time_index:"Time Index",missing_values:"Missing Values",outliers:"Outliers",scaling:"Scaling",correlation:"Correlation",encoding:"Encoding",ts_physics:"Physics",ts_features:"Features",
+  fc_describe:"Forecast · Describe",fc_quality:"Forecast · Quality flags",
+  fc_exp_extra:"Forecast · Extra inputs",
+  fc_site:"Forecast · Plant settings",fc_known:"Forecast · Known-ahead inputs",fc_exp_pool:"Forecast · Several series",
+  fc_after:"Forecast · After the model",
+  fc_drivers:"Forecast · Weather",fc_exp_drivers:"Forecast · Weather models",fc_split:"Forecast · Split plan",
+  fc_exp_target:"Forecast · Model target",fc_exp_lead:"Forecast · Lead structure",
+  fc_exp_features:"Forecast · Model inputs",
+  fc_exp_loss:"Forecast · Model loss",fc_exp_settings:"Forecast · Model settings",
+  fc_holdout:"Forecast · Hold-out read"};
 let JOB=null, PENDING_FILE=null, CUR_STAGE=STAGES[0];
 function setDatasetType(t){
   DATASET_TYPE = (t==="time_series") ? "time_series" : "tabular";
@@ -1834,9 +1858,12 @@ function renderStageTabs(load=true){
 }
 // Selecting a stage tab switches to it and AUTO-RUNS its analysis the first time
 // (no "Run stage" button). Re-selecting an already-run stage just shows its cards.
+const FC_FORM_STAGES=["fc_describe","fc_drivers","fc_known","fc_exp_pool"];
 async function selectStage(s){
   CUR_STAGE=s;
-  renderStageTabs();
+  // a stage that opens with its form draws only the form: loading its (empty)
+  // card list as well would draw the form a second time, over what is being typed
+  renderStageTabs(!(PROFILED && !stageRan[s] && FC_FORM_STAGES.includes(s)));
   // The physics stage needs site facts the data can't supply (hub height,
   // coordinates, rated power). If none are stored yet, show the config form
   // instead of auto-running into a 422.
@@ -1848,10 +1875,23 @@ async function selectStage(s){
     }catch(_){}
     if(!cfg){ renderPhysicsForm(null); return; }
   }
+  // The Describe stage needs facts the data cannot supply (capacity, the
+  // delivery rule): show the form first; the cards come from what is entered.
+  if(s==="fc_describe" && PROFILED && !stageRan[s]){ await reconfigureDescribe(); return; }
+  // The Weather stage needs site facts and may download for minutes: show its
+  // form first (the stage is optional).
+  if(s==="fc_drivers" && PROFILED && !stageRan[s]){ await reconfigureWeather(); return; }
+  // Known-ahead inputs and several series need names only a person has.
+  if(s==="fc_known" && PROFILED && !stageRan[s]){ await reconfigureKnown(); return; }
+  if(s==="fc_exp_pool" && PROFILED && !stageRan[s]){ await reconfigurePool(); return; }
   if(PROFILED && !stageRan[s]){
     const host=document.getElementById("cards");
     if(host) host.innerHTML='<div class="empty"><span class="spin" style="border-color:rgba(0,0,0,.2);border-top-color:var(--accent)"></span> Running ' + STAGE_LABELS[s] + '…</div>';
-    try{ await analyzeStage(s); }catch(e){ toast(e.message,true); }
+    try{ await analyzeStage(s); }
+    catch(e){
+      toast(e.message,true);
+      if(s.startsWith("fc_")){ renderStageTabs(false); fcBlocked(s, e.message); return; }
+    }
     renderStageTabs();
   }
 }
@@ -1972,6 +2012,9 @@ async function loadCards(){
   if(!JOB){host.innerHTML='<div class="empty">Upload &amp; profile first.</div>';return;}
   let cards=[];
   try{cards=await fetch(`${API}/datasets/${JOB}/decisions?stage=${CUR_STAGE}`).then(r=>r.json());}catch(e){}
+  if(!cards.length && stageRan[CUR_STAGE] && CUR_STAGE==="fc_drivers" && PROFILED){ await reconfigureWeather(); return; }
+  if(!cards.length && stageRan[CUR_STAGE] && CUR_STAGE==="fc_known" && PROFILED){ await reconfigureKnown(); return; }
+  if(!cards.length && stageRan[CUR_STAGE] && CUR_STAGE==="fc_exp_pool" && PROFILED){ await reconfigurePool(); return; }
   if(!cards.length){
     const msg = stageRan[CUR_STAGE]
       ? `No issues found for ${STAGE_LABELS[CUR_STAGE]} — nothing to clean here. ✓`
@@ -1985,7 +2028,379 @@ async function loadCards(){
       +'<button class="btn-ghost mini" onclick="renderFarmPanel()">🗺 Farm layout &amp; weather</button>';
     host.appendChild(bar);
   }
+  if(CUR_STAGE==="fc_describe"){
+    const bar=document.createElement("div");
+    bar.style.cssText="margin-bottom:10px;display:flex;gap:8px;flex-wrap:wrap";
+    bar.innerHTML='<button class="btn-ghost mini" onclick="reconfigureDescribe()">⚙ Edit the entered facts</button>';
+    host.appendChild(bar);
+  }
+  if(CUR_STAGE==="fc_drivers"){
+    const bar=document.createElement("div");
+    bar.style.cssText="margin-bottom:10px;display:flex;gap:8px;flex-wrap:wrap";
+    bar.innerHTML='<button class="btn-ghost mini" onclick="reconfigureWeather()">⚙ Edit the site facts or the models</button>';
+    host.appendChild(bar);
+  }
+  if(CUR_STAGE==="fc_known"||CUR_STAGE==="fc_exp_pool"){
+    const bar=document.createElement("div");
+    bar.style.cssText="margin-bottom:10px;display:flex;gap:8px;flex-wrap:wrap";
+    bar.innerHTML=CUR_STAGE==="fc_known"
+      ?'<button class="btn-ghost mini" onclick="reconfigureKnown()">⚙ Edit the named columns</button>'
+      :'<button class="btn-ghost mini" onclick="reconfigurePool()">⚙ Edit the named series</button>';
+    host.appendChild(bar);
+  }
+  if(CUR_STAGE==="fc_after"||CUR_STAGE==="fc_holdout"||CUR_STAGE.startsWith("fc_exp_")){
+    const bar=document.createElement("div");
+    bar.style.cssText="margin-bottom:10px;display:flex;gap:8px;flex-wrap:wrap";
+    bar.innerHTML=fcReportLink();
+    host.appendChild(bar);
+  }
   cards.forEach(c=>host.appendChild(renderCard(c)));
+}
+// One line on what a forecasting stage recorded when it was executed.
+function fcExecutedText(stage, b){
+  const f=b.forecast||{}, label=STAGE_LABELS[stage];
+  if(b.skipped_pending) return `${label}: ${b.applied} decision(s) recorded, ${b.skipped_pending} still pending`;
+  if(stage==="fc_describe") return f.ready ? `${label}: description confirmed` : `${label}: not complete yet (${(f.open_fields||[]).concat(f.problems||[]).join("; ")})`;
+  if(stage==="fc_quality"&&f.summary) return `${label}: ${f.summary.usable_target} of ${f.summary.periods} periods usable (${(100*f.summary.usable_share).toFixed(1)}%)`;
+  if(stage==="fc_drivers"){
+    const names=Object.keys((f.drivers&&f.drivers.models)||{});
+    const q=f.quality_summary&&f.quality_summary.curtailed!=null?`; ${f.quality_summary.curtailed} period(s) flagged as curtailed`:"";
+    return names.length ? `${label}: ${names.length} weather model(s) in use (${names.join(", ")}), first one is the main model${q}` : `${label}: no weather model in use${q}`;
+  }
+  if(stage==="fc_site"&&f.site) return `${label}: tilt ${f.site.tilt}°`+(f.site.clearsky_power?`, clear-sky power ${f.site.clearsky_power.mw_per_kwm2} per kW/m² capped at ${f.site.clearsky_power.ac_cap}`:", clear-sky power refitted in every window");
+  if(stage==="fc_known") return `${label}: `+(Object.keys(f.known_ahead||{}).length?`using ${Object.keys(f.known_ahead).join(", ")}`:"no column used");
+  if(stage==="fc_after"&&f.after){
+    const r=Object.fromEntries((f.after.table||[]).map(x=>[x.name,x]));
+    const c=r["model, corrected"];
+    return `${label}: `+(c?`MAE ${c.MAE.toFixed(3)} with ${f.after.bias.method} correction (model ${r.model.MAE.toFixed(3)})`:"no bias correction")+(f.after.ranges?", P10–P90 ranges on":"");
+  }
+  if(stage==="fc_split"&&f.plan) return `${label}: ${f.plan.edges.length-1} test windows`+(f.plan.holdout_start?", hold-out kept sealed":"")+((f.plan.season_checks||[]).length?", season check on":"");
+  if(stage==="fc_holdout"&&f.holdout&&f.holdout.latest){
+    const r=Object.fromEntries(f.holdout.latest.table.map(x=>[x.name,x]));
+    return `Hold-out: MAE ${r.model.MAE.toFixed(3)} against ${r.baseline.MAE.toFixed(3)} for the simple forecast`+(f.holdout.information_only?" (information only)":"");
+  }
+  if(f.model_table){
+    const r=Object.fromEntries(f.model_table.map(x=>[x.name,x]));
+    if(r.model&&r.baseline) return `${label}: model MAE ${r.model.MAE.toFixed(3)} against ${r.baseline.MAE.toFixed(3)} for the simple forecast`;
+  }
+  return `${label}: ${b.applied} decision(s) recorded`;
+}
+// A forecasting stage that cannot run yet: show the reason where its cards
+// would be, with a way to try again once the earlier stage is done.
+function fcBlocked(stage, message){
+  const host=document.getElementById("cards");
+  if(!host) return;
+  host.innerHTML=`<div class="panel"><div class="subhead">${escapeHtml(STAGE_LABELS[stage])} cannot run yet</div>
+    <div class="why" style="margin:8px 0">${escapeHtml(message)}</div>
+    <div class="ts-actions"><button class="btn-ghost mini" onclick="selectStage('${stage}')">Try again</button></div></div>`;
+}
+// ── forecasting: the Describe form (facts only a person has) ──
+async function reconfigureDescribe(){
+  let inputs={};
+  try{
+    const st=await fetch(`${API}/datasets/${JOB}/forecasting`).then(r=>r.ok?r.json():null);
+    inputs=Object.assign({}, (st&&st.inputs)||{}, {site:(st&&st.site)||{}});
+  }catch(_){}
+  renderDescribeForm(inputs);
+}
+function renderDescribeForm(inp){
+  const host=document.getElementById("cards");
+  if(!host) return;
+  inp=inp||{}; const dl=inp.delivery||{};
+  const v=(x)=>x!=null?x:"";
+  const num=(id,label,val,hint)=>`<div class="ts-field"><label for="${id}">${label}</label>
+      <input type="number" step="any" id="${id}" value="${v(val)}"${hint?` placeholder="${hint}"`:""}></div>`;
+  const txt=(id,label,val,hint)=>`<div class="ts-field"><label for="${id}">${label}</label>
+      <input type="text" id="${id}" value="${escapeHtml(String(v(val)))}"${hint?` placeholder="${hint}"`:""}></div>`;
+  host.innerHTML=`
+  <div class="panel" id="fcDescribeForm">
+    <div class="subhead">Forecast · Describe — facts the data cannot supply</div>
+    <div class="sm" style="color:var(--muted);margin:6px 0 2px">Leave a field empty if you do not know it: its card will say that it could not be measured and ask you to decide.</div>
+    <div class="ts-grid">
+      ${txt("fcTarget","Column to forecast",inp.target,"e.g. power_mw")}
+      ${num("fcCapacity","Capacity (in the forecast unit)",inp.capacity,"e.g. 100")}
+      ${txt("fcDriver","Driver column (optional)",inp.driver_column,"measured wind / irradiance")}
+      ${txt("fcArrival","Arrival-time column (optional)",inp.arrival_column,"when each reading arrived")}
+    </div>
+    <div class="subhead" style="margin-top:8px">Delivery rule</div>
+    <div class="ts-grid">
+      ${num("fcEvery","A forecast is made every (minutes)",dl.schedule_every_seconds!=null?dl.schedule_every_seconds/60:"","e.g. 120")}
+      ${num("fcOffset","First run after midnight (minutes)",dl.schedule_offset_seconds!=null?dl.schedule_offset_seconds/60:0)}
+      ${num("fcHorizon","Periods forecast per run",dl.horizon_steps,"e.g. 16")}
+      ${num("fcFrom","First delivered period",dl.delivered_from!=null?dl.delivered_from+1:"","e.g. 9")}
+      ${num("fcTo","Last delivered period",dl.delivered_to,"e.g. 16")}
+    </div>
+    <div class="subhead" style="margin-top:8px">The plant</div>
+    <div class="sm" style="color:var(--muted);margin:4px 0 2px">For a solar plant the site and panel facts are needed here: zero output at night is not a defect, and a value at night is. For a wind farm they can also be entered later, in the Weather stage.</div>
+    ${fcSiteFields(inp.site,false)}
+    <div class="ts-actions">
+      <button class="btn-acc mini" onclick="submitDescribe()">Propose the description</button>
+      <span class="sm" style="color:var(--muted)">Nothing is cleaned or trained until every card here is reviewed and the stage is executed.</span>
+    </div>
+  </div>`;
+  fcSiteKindChanged();
+}
+async function submitDescribe(){
+  const gv=id=>{const e=document.getElementById(id);const x=e&&e.value.trim();return x?parseFloat(x):null;};
+  const gs=id=>{const e=document.getElementById(id);const x=e&&e.value.trim();return x||null;};
+  const body={};
+  const put=(k,val)=>{if(val!=null&&!Number.isNaN(val))body[k]=val;};
+  put("target",gs("fcTarget"));put("capacity",gv("fcCapacity"));
+  put("driver_column",gs("fcDriver"));put("arrival_column",gs("fcArrival"));
+  const every=gv("fcEvery"),hz=gv("fcHorizon"),from=gv("fcFrom"),to=gv("fcTo");
+  if(every!=null||hz!=null||from!=null||to!=null){
+    if(every==null||hz==null||from==null||to==null){toast("Fill in the whole delivery rule, or leave all of it empty",true);return;}
+    body.delivery={schedule_every_seconds:every*60,schedule_offset_seconds:(gv("fcOffset")||0)*60,
+      horizon_steps:Math.round(hz),delivered_from:Math.round(from)-1,delivered_to:Math.round(to)};
+  }
+  const site=fcReadSite();
+  if(site){
+    const need=["latitude","longitude","utc_offset_hours"].concat(site.mount==="tracker"?[]:["tilt","azimuth"]);
+    if(site.domain==="solar"&&need.some(k=>site[k]==null)){
+      toast("A solar plant needs latitude, longitude, the clock offset"+(site.mount==="tracker"?"":", panel tilt and azimuth"),true);return;}
+    body.site=site;
+  }
+  const host=document.getElementById("cards");
+  if(host) host.innerHTML='<div class="empty"><span class="spin" style="border-color:rgba(0,0,0,.2);border-top-color:var(--accent)"></span> Measuring…</div>';
+  try{
+    const r=await fetch(`${API}/datasets/${JOB}/stages/fc_describe`,{method:"POST",
+      headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
+    const b=await r.json();
+    if(!r.ok)throw new Error(b.detail||"describe stage failed");
+    stageRan["fc_describe"]=true;
+    stageCount["fc_describe"]=b.pending;
+    renderStageTabs();
+    toast(`Describe: ${b.cards_created} card(s) to review`);
+  }catch(e){
+    toast(e.message,true);
+    renderDescribeForm(body);
+  }
+}
+
+// Site facts shared by the Describe form (a solar plant needs them before the
+// quality rules run: night is not missing output) and the Weather form.
+function fcSiteFields(site, withModels, catalog){
+  site=site||{};
+  const v=(x)=>x!=null?x:"";
+  const num=(id,label,val,hint,cls)=>`<div class="ts-field${cls?" "+cls:""}"><label for="${id}">${label}</label>
+      <input type="number" step="any" id="${id}" value="${v(val)}"${hint?` placeholder="${hint}"`:""}></div>`;
+  const kind=site.domain||"";
+  const opt=(val,text)=>`<option value="${val}"${kind===val?" selected":""}>${text}</option>`;
+  let html=`<div class="ts-grid">
+      <div class="ts-field"><label for="fcDomain">Kind of plant</label>
+        <select id="fcDomain" onchange="fcSiteKindChanged()">${withModels?"":opt("","Other / not a wind or solar plant")}${opt("wind","Wind farm")}${opt("solar","Solar plant")}${withModels?opt("general","Any other series (weather as inputs)"):""}</select></div>
+      ${num("fcLat","Latitude (°)",site.latitude,"e.g. 20.0")}
+      ${num("fcLon","Longitude (°)",site.longitude,"e.g. 77.0")}
+      ${num("fcUtc","Dataset clock minus UTC (hours)",site.utc_offset_hours,"IST = 5.5")}
+      ${num("fcHub","Hub height (m)",site.hub_height_m,"e.g. 120","fc-wind")}
+      <div class="ts-field fc-solar"><label for="fcMount">Panels</label>
+        <select id="fcMount" onchange="fcSiteKindChanged()"><option value="fixed"${site.mount==="tracker"?"":" selected"}>Fixed</option>
+        <option value="tracker"${site.mount==="tracker"?" selected":""}>Single-axis tracker (north–south)</option></select></div>
+      ${num("fcMaxAngle","Tracker maximum angle (°)",site.max_angle,"e.g. 60","fc-solar fc-tracker")}
+      ${num("fcTilt","Panel tilt (°)",site.tilt,"e.g. 20","fc-solar fc-fixed")}
+      ${num("fcAzimuth","Panel azimuth (°, 180 = south)",site.azimuth,"180","fc-solar fc-fixed")}
+    </div>`;
+  if(withModels){
+    const chosen=site.models&&site.models.length?site.models:(catalog||[]).filter(m=>!m.day_old_only).map(m=>m.name);
+    html+=`<div class="subhead" style="margin-top:8px">Weather models to measure</div>
+      <div style="display:flex;gap:14px;flex-wrap:wrap;margin:6px 0">`+(catalog||[]).map(m=>
+        `<label class="sm"><input type="checkbox" class="fcModel" value="${m.name}"${chosen.includes(m.name)?" checked":""}> ${escapeHtml(m.label)} <span style="color:var(--muted)">(${m.day_old_only?"day-old values only":`published ${m.delay_h} h after the run`})</span></label>`).join("")+`</div>`;
+  }
+  return html;
+}
+function fcSiteKindChanged(){
+  const e=document.getElementById("fcDomain"); const k=e?e.value:"";
+  if(document.getElementById("fcVars")){ FC_VARS.measured=null; fcRedrawVars(); }
+  document.querySelectorAll(".fc-wind").forEach(x=>x.style.display=(k==="wind")?"":"none");
+  document.querySelectorAll(".fc-solar").forEach(x=>x.style.display=(k==="solar")?"":"none");
+  const tracker=(document.getElementById("fcMount")||{}).value==="tracker";
+  if(k==="solar"){
+    document.querySelectorAll(".fc-fixed").forEach(x=>x.style.display=tracker?"none":"");
+    document.querySelectorAll(".fc-tracker").forEach(x=>x.style.display=tracker?"":"none");
+  }
+}
+function fcReadSite(){
+  const gv=id=>{const e=document.getElementById(id);const x=e&&e.value.trim();return x?parseFloat(x):null;};
+  const e=document.getElementById("fcDomain"); const kind=e?e.value:"";
+  if(!kind) return null;
+  const site={domain:kind};
+  const put=(k,val)=>{if(val!=null&&!Number.isNaN(val))site[k]=val;};
+  put("latitude",gv("fcLat"));put("longitude",gv("fcLon"));put("utc_offset_hours",gv("fcUtc"));
+  if(kind==="wind") put("hub_height_m",gv("fcHub"));
+  if(kind==="solar"){
+    const mount=(document.getElementById("fcMount")||{}).value||"fixed";
+    site.mount=mount;
+    if(mount==="tracker") put("max_angle",gv("fcMaxAngle"));
+    else {put("tilt",gv("fcTilt"));put("azimuth",gv("fcAzimuth"));}
+  }
+  return site;
+}
+
+// ── Weather variables: the person chooses; suggestions are measured on the early data ──
+let FC_VARS={catalog:[],required:{},usual:{},measured:null};
+function fcVarsHtml(site){
+  const dom=(document.getElementById("fcDomain")||{}).value||site.domain||"general";
+  const req=new Set(FC_VARS.required[dom]||[]);
+  const chosen=new Set(site.variables||(FC_VARS.usual[dom]||[]));
+  const meas=Object.fromEntries(((FC_VARS.measured&&FC_VARS.measured.variables)||[]).map(v=>[v.name,v]));
+  const rows=[...FC_VARS.catalog].sort((a,b)=>{
+    const ma=meas[a.name], mb=meas[b.name];
+    if(ma&&mb) return (mb.required-ma.required)||(mb.suggested-ma.suggested)||
+      (Math.abs(mb.rank_correlation??0)-Math.abs(ma.rank_correlation??0));
+    return (req.has(b.name)-req.has(a.name))||(chosen.has(b.name)-chosen.has(a.name));
+  });
+  const body=rows.map(v=>{
+    const m=meas[v.name], must=req.has(v.name);
+    const on=must||(m?m.suggested:chosen.has(v.name));
+    const r=m&&m.rank_correlation!=null?`${m.rank_correlation>=0?"+":""}${m.rank_correlation.toFixed(2)}`:"–";
+    const why=m?m.reason:(must?"Needed by the plug-in.":(chosen.has(v.name)?"Usual for this kind of series.":""));
+    return `<tr><td><label class="sm"><input type="checkbox" class="fcVar" value="${v.name}"${on?" checked":""}${must?" disabled":""}>
+      ${escapeHtml(v.label)}</label></td><td class="sm">${escapeHtml(v.unit)}</td><td class="sm" style="text-align:right">${r}</td>
+      <td class="sm" style="color:var(--muted)">${escapeHtml(why)}${v.day_old?"":" (published runs only)"}</td></tr>`;}).join("");
+  const head=FC_VARS.measured?`Measured on ${FC_VARS.measured.months_read} month(s) of day-old ${escapeHtml(FC_VARS.measured.model)} values for the early part of your data.`:
+    "Not measured yet: the ticks are what is usual for this kind of series.";
+  return `<div class="subhead" style="margin-top:8px">Weather variables</div>
+    <div class="sm" style="color:var(--muted);margin:4px 0">${head} Whether each one improves the forecast is tested later, in “Model: inputs”, under the keep rule.</div>
+    <div class="ts-actions" style="margin:4px 0"><button class="btn-ghost mini" onclick="suggestVariables()">Suggest variables from my data</button></div>
+    <div style="max-height:260px;overflow:auto"><table class="sm" style="width:100%"><thead><tr><th style="text-align:left">Variable</th><th>Unit</th><th>Moves with readings</th><th style="text-align:left">Why</th></tr></thead><tbody>${body}</tbody></table></div>`;
+}
+function fcRedrawVars(){
+  const host=document.getElementById("fcVars"); if(!host) return;
+  const site=fcReadSite()||{};
+  site.variables=[...document.querySelectorAll(".fcVar")].filter(x=>x.checked&&!x.disabled).map(x=>x.value);
+  host.innerHTML=fcVarsHtml(site);
+}
+async function suggestVariables(){
+  const site=fcReadSite();
+  if(!site){toast("Choose the kind of series first",true);return;}
+  site.models=[...document.querySelectorAll(".fcModel")].filter(x=>x.checked).map(x=>x.value).slice(0,1);
+  const host=document.getElementById("fcVars");
+  if(host) host.insertAdjacentHTML("afterbegin",'<div class="empty"><span class="spin" style="border-color:rgba(0,0,0,.2);border-top-color:var(--accent)"></span> Reading day-old weather for the early part of your data…</div>');
+  try{
+    const r=await fetch(`${API}/datasets/${JOB}/forecasting/weather-variables`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(site)});
+    const b=await r.json(); if(!r.ok) throw new Error(b.detail||"could not suggest variables");
+    FC_VARS.measured=b; site.variables=null;
+    if(host) host.innerHTML=fcVarsHtml(site);
+  }catch(e){ toast(e.message,true); fcRedrawVars(); }
+}
+// ── forecasting: the Weather form (optional stage) ──
+async function reconfigureWeather(){
+  let st=null;
+  try{ st=await fetch(`${API}/datasets/${JOB}/forecasting`).then(r=>r.ok?r.json():null); }catch(_){}
+  if(st){ FC_VARS.catalog=st.weather_variables||[]; FC_VARS.required=st.weather_required||{}; FC_VARS.usual=st.weather_usual||{}; }
+  renderWeatherForm((st&&st.site)||{}, (st&&st.weather_models)||[]);
+}
+function renderWeatherForm(site, catalog){
+  const host=document.getElementById("cards");
+  if(!host) return;
+  FC_CATALOG=catalog||FC_CATALOG;
+  host.innerHTML=`
+  <div class="panel" id="fcWeatherForm">
+    <div class="subhead">Forecast · Weather — optional</div>
+    <div class="sm" style="color:var(--muted);margin:6px 0 2px">A forecast can read weather-model runs. Each run is read only after its publication delay, exactly as a live forecast would have received it. Skip this stage (go on to the Split plan) to forecast from the readings alone.</div>
+    ${fcSiteFields(site,true,FC_CATALOG)}
+    <div id="fcVars">${fcVarsHtml(site||{})}</div>
+    <div class="ts-actions">
+      <button class="btn-acc mini" onclick="submitWeather()">Download the runs and measure each model</button>
+      <span class="sm" style="color:var(--muted)">The first download can take several minutes. Runs are kept, so later visits are fast. You decide per model whether it is used.</span>
+    </div>
+  </div>`;
+  fcSiteKindChanged();
+}
+let FC_CATALOG=[];
+async function submitWeather(){
+  const site=fcReadSite();
+  if(!site){toast("Choose the kind of plant",true);return;}
+  site.models=[...document.querySelectorAll(".fcModel")].filter(x=>x.checked).map(x=>x.value);
+  if(!site.models.length){toast("Tick at least one weather model, or skip this stage",true);return;}
+  site.variables=[...document.querySelectorAll(".fcVar")].filter(x=>x.checked&&!x.disabled).map(x=>x.value);
+  if(site.domain==="general"&&!site.variables.length){toast("Tick at least one weather variable",true);return;}
+  const host=document.getElementById("cards");
+  if(host) host.innerHTML='<div class="empty"><span class="spin" style="border-color:rgba(0,0,0,.2);border-top-color:var(--accent)"></span> Downloading weather runs and measuring each model against the plant… this can take several minutes the first time.</div>';
+  try{
+    const r=await fetch(`${API}/datasets/${JOB}/stages/fc_drivers/start`,{method:"POST",
+      headers:{"Content-Type":"application/json"},body:JSON.stringify(site)});
+    const b=await r.json();
+    if(!r.ok)throw new Error(b.detail||"weather stage failed");
+    let p=b;
+    while(p.state==="running"){
+      if(host&&CUR_STAGE==="fc_drivers"){
+        const pct=p.total?Math.round(100*p.done/p.total):0;
+        host.innerHTML=`<div class="empty"><span class="spin" style="border-color:rgba(0,0,0,.2);border-top-color:var(--accent)"></span>
+          ${escapeHtml(p.message||"Working…")}${p.total?` <b>${p.done.toLocaleString()} of ${p.total.toLocaleString()}</b> (${pct} %)`:""}
+          <div class="sm" style="color:var(--muted);margin-top:6px">You can work in other tabs meanwhile; the cards appear here when it is done.</div></div>`;
+      }
+      await new Promise(res=>setTimeout(res,1500));
+      p=await fetch(`${API}/datasets/${JOB}/stages/fc_drivers/progress`).then(x=>x.json());
+    }
+    if(p.state==="failed") throw new Error(p.error||"weather stage failed");
+    stageRan["fc_drivers"]=true;
+    const cards=await fetch(`${API}/datasets/${JOB}/decisions?stage=fc_drivers`).then(x=>x.json());
+    stageCount["fc_drivers"]=countIssues(cards);
+    if(CUR_STAGE==="fc_drivers") renderStageTabs(); else renderStageTabs(false);
+    toast(`Weather: ${p.cards||cards.length} card(s) to review`);
+  }catch(e){
+    toast(e.message,true);
+    renderWeatherForm(site, FC_CATALOG);
+  }
+}
+
+// ── forecasting: Known-ahead inputs and Model: several series (names only a person has) ──
+function renderKnownForm(named){
+  const host=document.getElementById("cards"); if(!host) return;
+  const lines=Object.entries(named||{}).map(([c,h])=>`${c}: ${h===null||h===undefined?"":h}`).join("\n");
+  host.innerHTML=`<div class="panel" id="fcKnownForm">
+    <div class="subhead">Forecast · Known-ahead inputs — optional</div>
+    <div class="sm" style="color:var(--muted);margin:6px 0">Columns of this dataset whose value for a period is known <b>before</b> the period: a schedule, a price forecast, a holiday flag. One per line as <code>column: hours</code>, where hours is how long before the period starts the value is published. Leave hours empty for a value known any time ahead (a calendar). Only you know this; the cards measure what the data can show and warn when a column looks like a measurement of the target.</div>
+    <textarea id="fcKnownCols" rows="4" style="width:100%;font-family:'IBM Plex Mono',monospace" placeholder="schedule_mw: 24&#10;holiday:">${escapeHtml(lines)}</textarea>
+    <div class="ts-actions"><button class="btn-acc mini" onclick="submitKnown()">Measure these columns</button></div></div>`;
+}
+async function reconfigureKnown(){
+  let st=null; try{ st=await fetch(`${API}/datasets/${JOB}/forecasting`).then(r=>r.ok?r.json():null); }catch(_){}
+  renderKnownForm((st&&st.description&&st.description.known_ahead)||{});
+}
+async function submitKnown(){
+  const cols={};
+  for(const line of document.getElementById("fcKnownCols").value.split("\n")){
+    const t=line.trim(); if(!t) continue;
+    const i=t.lastIndexOf(":"); const name=(i>=0?t.slice(0,i):t).trim(); const h=(i>=0?t.slice(i+1):"").trim();
+    if(h && Number.isNaN(parseFloat(h))){ toast(`Hours for '${name}' must be a number or empty`,true); return; }
+    cols[name]=h?parseFloat(h):null;
+  }
+  if(!Object.keys(cols).length){ toast("Name at least one column, or skip this stage",true); return; }
+  await fcPostForm("fc_known",{columns:cols},()=>renderKnownForm(cols));
+}
+function renderPoolForm(ids, refused){
+  const host=document.getElementById("cards"); if(!host) return;
+  const why=Object.entries(refused||{}).map(([k,v])=>`<li><code>${escapeHtml(k.slice(0,8))}</code>: ${escapeHtml(v)}</li>`).join("");
+  host.innerHTML=`<div class="panel" id="fcPoolForm">
+    <div class="subhead">Forecast · Model: several series — optional</div>
+    <div class="sm" style="color:var(--muted);margin:6px 0">Train this model together with other series (other plants, other stations) that went through their own Describe and Quality flags stages. Name them by their dataset id, one per line. Their rows are added as training rows only, each series divided by its own size and marked by a flag; only this series is scored, and the keep rule decides.</div>
+    <textarea id="fcPoolIds" rows="3" style="width:100%;font-family:'IBM Plex Mono',monospace" placeholder="dataset id">${escapeHtml((ids||[]).join("\n"))}</textarea>
+    ${why?`<div class="sm" style="margin-top:6px">Not usable last time:<ul>${why}</ul></div>`:""}
+    <div class="ts-actions"><button class="btn-acc mini" onclick="submitPool()">Test training together</button></div></div>`;
+}
+async function reconfigurePool(){
+  let st=null; try{ st=await fetch(`${API}/datasets/${JOB}/forecasting`).then(r=>r.ok?r.json():null); }catch(_){}
+  renderPoolForm((st&&st.pool_named)||[], (st&&st.pool_refused)||{});
+}
+async function submitPool(){
+  const ids=document.getElementById("fcPoolIds").value.split(/\s+/).map(x=>x.trim()).filter(Boolean);
+  if(!ids.length){ toast("Name at least one dataset id, or skip this step",true); return; }
+  await fcPostForm("fc_exp_pool",{partners:ids},()=>renderPoolForm(ids,{}));
+}
+async function fcPostForm(stage, body, onError){
+  const host=document.getElementById("cards");
+  if(host) host.innerHTML='<div class="empty"><span class="spin" style="border-color:rgba(0,0,0,.2);border-top-color:var(--accent)"></span> Measuring…</div>';
+  try{
+    const r=await fetch(`${API}/datasets/${JOB}/stages/${stage}`,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
+    const b=await r.json(); if(!r.ok) throw new Error(b.detail||"stage failed");
+    stageRan[stage]=true; stageCount[stage]=b.pending; renderStageTabs();
+    toast(`${STAGE_LABELS[stage]}: ${b.cards_created} card(s) to review`);
+  }catch(e){ toast(e.message,true); onError(); }
+}
+function fcReportLink(){
+  return `<a class="btn-ghost mini" href="/forecast-report?job=${encodeURIComponent(JOB)}" target="_blank" rel="noopener">📈 Forecast report</a>`;
 }
 async function reconfigurePhysics(){
   let cfg=null;
@@ -2145,11 +2560,23 @@ function cardEvidenceHtml(e){
   const heads=columns.map(c=>`<th${focus.has(c)?' style="background:rgba(15,118,110,.12)"':''}>${escapeHtml(c)}</th>`).join("");
   const rows=(e.rows||[]).map(r=>`<tr><td>${r.row_number}</td><td>${cell(r.index_label)}</td>`
     + columns.map(c=>`<td${focus.has(c)?' style="font-weight:600"':''}>${cell((r.values||{})[c])}</td>`).join("")+"</tr>").join("");
-  const stats=Object.entries(e.statistics||{}).map(([key,value])=>
+  // Named tables (the forecasting stages: fold tables) are drawn as tables,
+  // not as a line of JSON; their keys are left out of the statistics line.
+  const tbls=e.tables||{};
+  const tableHtml=Object.entries(tbls).map(([name,rows])=>{
+    if(!Array.isArray(rows)||!rows.length) return "";
+    const keys=Object.keys(rows[0]);
+    const fmt=x=>x==null?"":(typeof x==="number"?(Number.isInteger(x)?String(x):x.toFixed(3)):escapeHtml(String(x)));
+    return `<div class="conf" style="margin-top:8px"><b>${escapeHtml(name.replaceAll('_',' '))}</b></div>
+      <div style="overflow-x:auto"><table class="evidence-table"><thead><tr>${keys.map(k=>`<th>${escapeHtml(k)}</th>`).join("")}</tr></thead>
+      <tbody>${rows.map(r=>`<tr>${keys.map(k=>`<td>${fmt(r[k])}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
+  }).join("");
+  const stats=Object.entries(e.statistics||{}).filter(([key])=>!(key in tbls)).map(([key,value])=>
     `${escapeHtml(key.replaceAll('_',' '))}: ${escapeHtml(typeof value==='object'?JSON.stringify(value):String(value))}`).join(" · ");
   return `<div class="why"><b>${e.sample_kind==='issue'?'Matching issue rows':'Context rows for an aggregate recommendation'}</b> · analysed v${e.source_version} (${(e.source_shape||[]).join(' × ')}) · current v${e.current_version}
     <br>${escapeHtml(e.criterion)}${e.matching_rows!=null?`<br>${e.matching_rows} matching rows; showing ${(e.rows||[]).length}.`:''}</div>`
     + (stats?`<div class="conf">${stats}</div>`:'')
+    + tableHtml
     + (rows?`<div style="overflow-x:auto;max-height:330px"><table class="evidence-table"><thead><tr><th>Dataset row</th><th>Index label</th>${heads}</tr></thead><tbody>${rows}</tbody></table></div>`:'<div class="why">No matching rows were available when this card was generated.</div>')
     + `<div class="conf">${escapeHtml(e.row_number_note)}<br>${escapeHtml(e.sample_note)}${e.columns_omitted?`<br>${e.columns_omitted} other columns omitted from this view.`:''}</div>`;
 }
@@ -2228,16 +2655,30 @@ async function execStage(){
 
     // Re-analyse the just-executed stage against the NEW (cleaned) snapshot so its
     // badge reflects reality — e.g. missing/outliers drop from 1223 to 0.
-    try{ await analyzeStage(stage); }catch(_){}
+    // Forecasting stages are not re-analysed: their cards record decisions
+    // (a description, a rule, a kept or rejected change), not remaining issues.
+    if(stage.startsWith("fc_")) stageCount[stage]=0;
+    else { try{ await analyzeStage(stage); }catch(_){} }
     const after=stageCount[stage];
     const delta=(before!=null&&after!=null)?` · ${before} → ${after}`:"";
-    toast(`${STAGE_LABELS[stage]} applied${delta} · snapshot v${b.snapshot_version}`);
+    toast(stage.startsWith("fc_") ? fcExecutedText(stage, b)
+          : `${STAGE_LABELS[stage]} applied${delta} · snapshot v${b.snapshot_version}`);
 
     // Advance to the next stage and run it automatically so its cards are ready.
     const idx=STAGES.indexOf(stage);
     if(idx<STAGES.length-1){
       CUR_STAGE=STAGES[idx+1];
-      try{ await analyzeStage(CUR_STAGE); }catch(_){}
+      // stages that need facts only a person has open with their form
+      const form={fc_describe:reconfigureDescribe, fc_drivers:reconfigureWeather,
+                  fc_known:reconfigureKnown, fc_exp_pool:reconfigurePool}[CUR_STAGE];
+      if(form){ renderStageTabs(false); await form(); refreshUndoBar(); loadView(); noteOwnChange(); return; }
+      try{ await analyzeStage(CUR_STAGE); }
+      catch(e){
+        if(CUR_STAGE.startsWith("fc_")){
+          toast(e.message,true); renderStageTabs(false); fcBlocked(CUR_STAGE, e.message);
+          refreshUndoBar(); loadView(); noteOwnChange(); return;
+        }
+      }
     }else{
       setStepState("stages","done");
     }

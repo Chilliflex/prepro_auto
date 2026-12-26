@@ -369,7 +369,7 @@ def preset_templates(job_id: str, db: Session) -> dict:
     if not tcol or tcol not in df.columns:
         raise ValueError("Run and execute the Time Index stage first.")
     num_cols = [str(c) for c in df.columns
-                if c != tcol and "__was_" not in str(c)
+                if c != tcol and "__was_" not in str(c) and "__fc_" not in str(c)
                 and pd.api.types.is_numeric_dtype(df[c])][:6]
     base_cols = [{"source": c, "as": c, "agg": "mean"} for c in num_cols]
 

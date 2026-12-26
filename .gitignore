@@ -1,3 +1,7 @@
+# Checks against private client data: never publish
+tests/test_fc_reference.py
+reference/
+
 # Credentials and secrets
 .env
 .env.*

@@ -70,17 +70,27 @@ def _run_ts_missing_stage(job: PipelineJob, df, db: Session,
     """Time-aware missing-value cards: a gap's LENGTH decides its treatment."""
     from app.preprocessing.ts_cleaning import gap_profile, SHORT_RUN
 
+    from app.services.forecast_stage_service import (
+        forecast_target, is_forecast_column, target_handoff_card)
+
     tcol = _require_ts_ready(job, df)
     order = df[tcol].sort_values(kind="stable", na_position="last").index
     created: list[DecisionCard] = []
+    fc_target = forecast_target(job)
 
     for col in df.columns:
-        if col == tcol or "__was_" in str(col):
+        if col == tcol or "__was_" in str(col) or is_forecast_column(col):
             continue
         s = df[col].loc[order].reset_index(drop=True)
         if not s.isna().any():
             continue
         p = gap_profile(s)
+        if col == fc_target:
+            # The forecast target is flagged, never filled (see the card text).
+            created.append(target_handoff_card(
+                job, STAGE_NAME, str(col),
+                f"{p['n_missing']} period(s) have no reading, in {p['n_runs']} gap(s)."))
+            continue
         is_numeric = pd.api.types.is_numeric_dtype(df[col])
         smooth = p["autocorr1"] if p["autocorr1"] is not None else 0.0
 

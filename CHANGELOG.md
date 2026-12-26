@@ -1,6 +1,32 @@
 # Changelog
 
-## [4.0.0] - Unreleased
+## [4.1.0] - Unreleased
+
+### Added - forecasting stages for time series (beta)
+- Guided stages, each proposing cards with a confidence, a reason and real rows:
+  Describe, Quality flags, Plant settings, Weather, Known-ahead inputs, Split
+  plan, Model steps, After the model, Hold-out. Readings are flagged, never edited.
+- Every forecast is trained and tested only on what had arrived by its run time.
+  Models are tested on calendar windows with a sealed hold-out, and a change is
+  recommended only when it beats fold noise and a day-by-day resampling test.
+- Weather from Open-Meteo without an API key: published runs, day-old values or
+  both; a choice of variables with suggestions measured on the data; background
+  download. Coordinates are sent to Open-Meteo. Check its terms: the free service
+  is for non-commercial use.
+- Wind and solar plug-ins (fixed panels and single-axis trackers), training on
+  several series together, bias correction and P10-P90 ranges.
+- A report page at `/forecast-report?job=<id>`, and shadow-mode live forecasts
+  through the API, kept in the application's own storage.
+- Optional extras: `prepro-auto[forecast]` (LightGBM) and `prepro-auto[solar]` (pvlib).
+
+### Changed
+- The Train step's row-shift forecast horizon is marked as legacy.
+
+### Fixed
+- An environment `DEBUG` value now overrides `.env` when the two use different
+  names (`DEBUG` / `PREPRO_AUTO_DEBUG`).
+
+## [4.0.0]
 
 ### Breaking changes
 - Removed the one-call automatic cleaning API, its result wrapper, and the

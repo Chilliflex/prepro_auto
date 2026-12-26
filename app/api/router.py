@@ -7,10 +7,12 @@ from fastapi import APIRouter
 
 from app.api.routes import health, datasets, decisions, execution, export, transform
 from app.api.routes import ml, weather, forecasts, templates, foundation
+from app.api.routes import forecast_stages
 
 api_router = APIRouter()
 api_router.include_router(health.router)
 api_router.include_router(datasets.router)
+api_router.include_router(forecast_stages.router)
 api_router.include_router(decisions.router)
 api_router.include_router(execution.router)
 api_router.include_router(export.router)

@@ -293,6 +293,16 @@ def _render_run_body(logs) -> tuple[str, int]:
                              + _indent(code))
             continue
 
+        if action.startswith("fc_") and action != "fc_quality_columns":
+            # Forecasting decisions (the description, a quality rule, the fold
+            # plan, a kept or rejected model change) do not change the data.
+            # The rules reach the data through the fc_quality_columns step.
+            what = lg.column_name or (params.get("change") or {}).get("name") or ""
+            lines.append(f"    # ---- step {i + 1} ({version}): {action}"
+                         + (f" [{what}]" if what else "")
+                         + " (a recorded forecasting decision; no change to the data) ----")
+            continue
+
         # A fitted cleaning decision — replayed with its stored statistics.
         col = f" on {lg.column_name}" if lg.column_name else ""
         lines.append(f"    # ---- step {i + 1} ({version}): {action}{col} ----\n"
@@ -740,10 +750,99 @@ def apply_step(df, step):
         prev = df[name].astype(bool) if name in df.columns else pd.Series(False, index=df.index)
         df[name] = (prev | flag.fillna(False)).astype(int)
 
+    elif action == "fc_quality_columns":
+        df = apply_fc_quality(df, col, params)
     elif action.startswith("scale_"):
         df = apply_scaling(df, col, action, fit)
     elif action.startswith("encode_"):
         df = apply_encoding(df, col, action, fit)
+    return df
+
+
+def apply_fc_quality(df, col, params):
+    """Forecast quality flags: the target is never edited. Flag columns and two
+    cleaned copies are added next to it: `clean_target` (flags may use
+    hindsight) and `clean_input` (flags only look backwards)."""
+    per = pd.Timedelta(seconds=float(params["period_seconds"]))
+    shift = pd.Timedelta(seconds=float(params.get("shift_seconds") or 0))
+    lo, hi = params.get("bound_min"), params.get("bound_max")
+    rules = {{r["rule"]: r for r in params.get("rules") or []
+             if r.get("scope", "both") != "off"}}
+    t = pd.to_datetime(df[params["time_column"]])
+    if getattr(t.dt, "tz", None) is not None:
+        t = t.dt.tz_localize(None)
+    vals = pd.to_numeric(df[col], errors="coerce") * float(params.get("unit_factor") or 1.0)
+    ok = t.notna() & vals.notna()
+    s = pd.Series(vals[ok].to_numpy(), index=pd.DatetimeIndex(t[ok])).sort_index(kind="stable")
+    s.index = s.index.floor(per) + shift
+    s = s[~s.index.duplicated(keep="last")]
+    grid = pd.date_range(s.index.min().floor("D"), s.index.max(), freq=per)
+    v = s.reindex(grid)
+
+    def run_len(x, back):
+        g = (x != x.shift()).cumsum()
+        return x.groupby(g).cumcount() + 1 if back else x.groupby(g).transform("size")
+
+    stored = params.get("stored") or {{}}
+
+    def runs_mask(runs, default):
+        if runs is None:
+            return pd.Series(default, index=grid)
+        m = pd.Series(False, index=grid)
+        for start, n in runs:
+            m.loc[pd.date_range(pd.Timestamp(start), periods=int(n), freq=per)] = True
+        return m.reindex(grid).fillna(False)
+
+    # what the plug-in decided per period (daylight, night, its own flags), stored
+    # with the decisions: this data is reproduced; new data needs the application
+    act = runs_mask(stored.get("active"), True)
+    act_fz = runs_mask(stored.get("not_night"), True) if stored else act
+    q = pd.DataFrame({{"missing": v.isna()}}, index=grid)
+    b = rules.get("bounds")
+    q["out_of_bounds"] = (v > (1.0 + float(b.get("tolerance", 0.02))) * hi) \
+        if (b is not None and hi is not None) else False
+    lo_ = -np.inf if lo is None else lo
+    hi_ = np.inf if hi is None else hi
+    q["clipped"] = (v < lo_) | (v > hi_)
+    fz, ph = rules.get("frozen"), rules.get("placeholder")
+    for mode in ("target", "input"):
+        back = mode == "input"
+        f = pd.Series(False, index=grid)
+        if fz is not None:
+            nz = v.round(3).where(v.abs() > float(fz.get("ignore_below", 0.0)))
+            if ph is not None:
+                nz = nz.where(v != float(ph.get("value", 0.0)))
+            f = (run_len(nz.fillna(-1e9), back) >= int(fz.get("run", 4))) & nz.notna() & act_fz
+        p = pd.Series(False, index=grid)
+        if ph is not None:
+            hit = v == float(ph.get("value", 0.0))
+            p = hit & act if back else hit & act & (run_len(hit.astype(int), False) >= int(ph.get("run", 4)))
+        q["frozen_" + mode], q["placeholder_" + mode] = f, p
+    for name, runs in (stored.get("flags") or {{}}).items():
+        q[name] = runs_mask(runs, False)
+    for mode in ("target", "input"):
+        bad = q["missing"].copy()
+        for name, flag in (("frozen", "frozen_" + mode), ("placeholder", "placeholder_" + mode),
+                           ("bounds", "out_of_bounds")):
+            r = rules.get(name)
+            if r is not None and r.get("scope", "both") in ("both", mode):
+                bad = bad | q[flag]
+        for name in (stored.get("flags") or {{}}):
+            bad = bad | q[name]
+        clean = v.clip(lo_, hi_).where(~bad)
+        if stored.get("night_zero") is not None:      # no sunlight, no output
+            zero = runs_mask(stored["night_zero"], False) & v.notna() & ~bad
+            clean = clean.where(~zero, 0.0)
+        q["clean_" + mode] = clean
+
+    own = t.dt.floor(per) + shift            # the period each row's own reading describes
+    df = df.drop(columns=[c for c in df.columns if str(c).startswith(col + "__fc_")])
+    for c in (["missing", "out_of_bounds", "clipped", "frozen_target", "frozen_input",
+               "placeholder_target", "placeholder_input"] + list(stored.get("flags") or {{}})
+              + ["clean_target", "clean_input"]):
+        a = q[c].reindex(own).to_numpy()
+        df[col + "__fc_" + c] = (a.astype(float) if c.startswith("clean_")
+                                 else np.where(pd.isna(a), False, a).astype(bool))
     return df
 
 
