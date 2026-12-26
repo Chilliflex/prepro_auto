@@ -1,6 +1,6 @@
 # Changelog
 
-## [4.1.0] - Unreleased
+## [4.1.0] - 2026-12-26
 
 ### Added - forecasting stages for time series (beta)
 - Guided stages, each proposing cards with a confidence, a reason and real rows:
