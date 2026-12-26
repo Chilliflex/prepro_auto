@@ -9,6 +9,7 @@ jobs:
   test:
     runs-on: ubuntu-latest
     strategy:
+      fail-fast: false
       matrix:
         python-version: ["3.10", "3.11", "3.12"]
 
@@ -23,4 +24,15 @@ jobs:
         run: pip install -e ".[dev]"
 
       - name: Run tests
-        run: pytest -v --tb=short
+        shell: bash
+        run: |
+          set -o pipefail
+          pytest -v --tb=short 2>&1 | tee pytest.log
+
+      # Shows the failing tests on the run page, without opening the log.
+      - name: Report failures
+        if: failure()
+        shell: bash
+        run: |
+          grep -E '^(FAILED|ERROR) ' pytest.log | head -n 5 | sed 's/^/::error::/' || true
+          grep -E '^(E  |tests/.*: in )' pytest.log | head -n 40 | cut -c1-300 | awk '{printf "%s%%0A", $0} END {print ""}' | sed 's/^/::error::/' || true
