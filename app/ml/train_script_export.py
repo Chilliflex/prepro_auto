@@ -133,6 +133,38 @@ def emit_train_script(art: TrainArtifacts, path: str | Path) -> Path:
     extra_req = " and prepro-auto (pip install prepro-auto)" if strict else ""
     has_threshold = bool(spec.tune_threshold and is_bin)
 
+    # Built outside the header: nesting same-quote f-strings needs Python 3.12.
+    forecast_note = ""
+    if forecast:
+        steps = forecast["horizon_steps"]
+        forecast_note = (
+            f"\nForecast : {forecast['source_target']} {steps} step(s) ahead - label built\n"
+            f"           in-script (shift, tail drop), {steps}-row purge between train\n"
+            f"           and test, gap={steps} in every walk-forward fold")
+
+    clip_class = '''
+
+class ClipRegressor(BaseEstimator):
+    """Clips predictions to physical bounds INSIDE the shipped pipeline —
+    inlined from the app so this script stays standalone."""
+
+    def __init__(self, estimator=None, clip_min=None, clip_max=None):
+        self.estimator = estimator
+        self.clip_min = clip_min
+        self.clip_max = clip_max
+
+    def fit(self, X, y=None, **kw):
+        self.estimator_ = clone(self.estimator)
+        self.estimator_.fit(X, y, **kw)
+        return self
+
+    def predict(self, X):
+        pred = self.estimator_.predict(X)
+        lo = self.clip_min if self.clip_min is not None else -np.inf
+        hi = self.clip_max if self.clip_max is not None else np.inf
+        return np.clip(pred, lo, hi)
+''' if needs_clip else ""
+
     L: list[str] = []
 
     # ── header + recorded facts ────────────────────────────
@@ -142,10 +174,7 @@ def emit_train_script(art: TrainArtifacts, path: str | Path) -> Path:
 Champion : {best.display_name} ({rep.best_model_id}), selected by {rep.selected_by}
 Problem  : {problem} - primary metric: {rep.primary_metric}
 Mode     : {"strict (recipe re-fit per fold, from raw)" if strict else "trusted (prepared frame)"}
-Split    : {strategy} - test {spec.test_size} - {spec.cv_folds} folds - seed {spec.random_state}{f'''
-Forecast : {forecast["source_target"]} {forecast["horizon_steps"]} step(s) ahead - label built
-           in-script (shift, tail drop), {forecast["horizon_steps"]}-row purge between train
-           and test, gap={forecast["horizon_steps"]} in every walk-forward fold''' if forecast else ""}
+Split    : {strategy} - test {spec.test_size} - {spec.cv_folds} folds - seed {spec.random_state}{forecast_note}
 
 Usage:
     python {Path(path).name} --data <dataset file>  [--tol 1e-6]
@@ -195,28 +224,7 @@ POSITIVE = {positive!r}              # binary: the recorded event class
 FORECAST_HORIZON = {forecast["horizon_steps"] if forecast else None!r}
 SOURCE_TARGET = {forecast["source_target"] if forecast else None!r}
 EXPECTED = {expected!r}
-{'''
-
-class ClipRegressor(BaseEstimator):
-    """Clips predictions to physical bounds INSIDE the shipped pipeline —
-    inlined from the app so this script stays standalone."""
-
-    def __init__(self, estimator=None, clip_min=None, clip_max=None):
-        self.estimator = estimator
-        self.clip_min = clip_min
-        self.clip_max = clip_max
-
-    def fit(self, X, y=None, **kw):
-        self.estimator_ = clone(self.estimator)
-        self.estimator_.fit(X, y, **kw)
-        return self
-
-    def predict(self, X):
-        pred = self.estimator_.predict(X)
-        lo = self.clip_min if self.clip_min is not None else -np.inf
-        hi = self.clip_max if self.clip_max is not None else np.inf
-        return np.clip(pred, lo, hi)
-''' if needs_clip else ""}
+{clip_class}
 
 def candidate_model():
     """The candidate the app cross-validated (tuned parameters baked in)."""

@@ -228,9 +228,10 @@ def main() -> int:
            "“Suggest variables” measures each variable against the readings and explains its tick")
         page.js("document.querySelector('.fcVar[value=\"relative_humidity_2m\"]').checked=true; true")
         page.js("submitWeather()")
+        toast_js = 'document.getElementById("toast").textContent'
         ok(page.wait(f"{cards}===2 && CUR_STAGE==='fc_drivers'", 240),
            "one card per weather model" + ("" if page.js(cards) == 2 else
-                                           f" [page says: {page.js('document.getElementById(\"toast\").textContent')}]"))
+                                           f" [page says: {page.js(toast_js)}]"))
         recs = page.js("[...document.querySelectorAll('#cards .card .rec b')].map(b=>b.textContent)")
         ok(any(x.startswith("Use") for x in recs) and any("Do not use" in x for x in recs),
            f"the model that follows the plant is recommended, the noise model is not ({recs})")
