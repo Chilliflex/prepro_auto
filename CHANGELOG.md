@@ -23,6 +23,8 @@
 - The Train step's row-shift forecast horizon is marked as legacy.
 
 ### Fixed
+- Switching tabs while a stage is still running no longer lets its late answer replace the
+  open tab or clear a form being filled in.
 - Exporting a training script no longer fails with a syntax error on Python 3.10 and 3.11.
 - An environment `DEBUG` value now overrides `.env` when the two use different
   names (`DEBUG` / `PREPRO_AUTO_DEBUG`).

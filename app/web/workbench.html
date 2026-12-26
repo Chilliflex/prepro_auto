@@ -1873,6 +1873,7 @@ async function selectStage(s){
       const d=await fetch(`${API}/datasets/${JOB}`).then(r=>r.ok?r.json():null);
       cfg=d&&d.ts_meta&&d.ts_meta.physics;
     }catch(_){}
+    if(CUR_STAGE!==s) return;
     if(!cfg){ renderPhysicsForm(null); return; }
   }
   // The Describe stage needs facts the data cannot supply (capacity, the
@@ -1890,9 +1891,10 @@ async function selectStage(s){
     try{ await analyzeStage(s); }
     catch(e){
       toast(e.message,true);
-      if(s.startsWith("fc_")){ renderStageTabs(false); fcBlocked(s, e.message); return; }
+      if(CUR_STAGE===s && s.startsWith("fc_")){ renderStageTabs(false); fcBlocked(s, e.message); return; }
     }
-    renderStageTabs();
+    // a late answer updates its badge, never the tab the user has moved to
+    renderStageTabs(CUR_STAGE===s);
   }
 }
 // ── physics config form (site facts) ──
@@ -2010,8 +2012,12 @@ async function runStage(){
 async function loadCards(){
   const host=document.getElementById("cards");
   if(!JOB){host.innerHTML='<div class="empty">Upload &amp; profile first.</div>';return;}
+  const stage=CUR_STAGE;
   let cards=[];
-  try{cards=await fetch(`${API}/datasets/${JOB}/decisions?stage=${CUR_STAGE}`).then(r=>r.json());}catch(e){}
+  try{cards=await fetch(`${API}/datasets/${JOB}/decisions?stage=${stage}`).then(r=>r.json());}catch(e){}
+  if(CUR_STAGE!==stage) return;   // the user moved to another tab meanwhile
+  // an open form (nothing run yet) is what this stage shows: keep what is typed
+  if(!cards.length && !stageRan[stage] && FC_FORM_STAGES.includes(stage) && host.querySelector("input,textarea")) return;
   if(!cards.length && stageRan[CUR_STAGE] && CUR_STAGE==="fc_drivers" && PROFILED){ await reconfigureWeather(); return; }
   if(!cards.length && stageRan[CUR_STAGE] && CUR_STAGE==="fc_known" && PROFILED){ await reconfigureKnown(); return; }
   if(!cards.length && stageRan[CUR_STAGE] && CUR_STAGE==="fc_exp_pool" && PROFILED){ await reconfigurePool(); return; }
@@ -2096,11 +2102,13 @@ function fcBlocked(stage, message){
 }
 // ── forecasting: the Describe form (facts only a person has) ──
 async function reconfigureDescribe(){
+  const stage=CUR_STAGE;
   let inputs={};
   try{
     const st=await fetch(`${API}/datasets/${JOB}/forecasting`).then(r=>r.ok?r.json():null);
     inputs=Object.assign({}, (st&&st.inputs)||{}, {site:(st&&st.site)||{}});
   }catch(_){}
+  if(CUR_STAGE!==stage) return;   // the user moved to another tab meanwhile
   renderDescribeForm(inputs);
 }
 function renderDescribeForm(inp){
@@ -2173,7 +2181,7 @@ async function submitDescribe(){
     toast(`Describe: ${b.cards_created} card(s) to review`);
   }catch(e){
     toast(e.message,true);
-    renderDescribeForm(body);
+    if(CUR_STAGE==="fc_describe") renderDescribeForm(body);
   }
 }
 
@@ -2285,9 +2293,11 @@ async function suggestVariables(){
 }
 // ── forecasting: the Weather form (optional stage) ──
 async function reconfigureWeather(){
+  const stage=CUR_STAGE;
   let st=null;
   try{ st=await fetch(`${API}/datasets/${JOB}/forecasting`).then(r=>r.ok?r.json():null); }catch(_){}
   if(st){ FC_VARS.catalog=st.weather_variables||[]; FC_VARS.required=st.weather_required||{}; FC_VARS.usual=st.weather_usual||{}; }
+  if(CUR_STAGE!==stage) return;   // the user moved to another tab meanwhile
   renderWeatherForm((st&&st.site)||{}, (st&&st.weather_models)||[]);
 }
 function renderWeatherForm(site, catalog){
@@ -2341,7 +2351,7 @@ async function submitWeather(){
     toast(`Weather: ${p.cards||cards.length} card(s) to review`);
   }catch(e){
     toast(e.message,true);
-    renderWeatherForm(site, FC_CATALOG);
+    if(CUR_STAGE==="fc_drivers") renderWeatherForm(site, FC_CATALOG);
   }
 }
 
@@ -2356,7 +2366,9 @@ function renderKnownForm(named){
     <div class="ts-actions"><button class="btn-acc mini" onclick="submitKnown()">Measure these columns</button></div></div>`;
 }
 async function reconfigureKnown(){
+  const stage=CUR_STAGE;
   let st=null; try{ st=await fetch(`${API}/datasets/${JOB}/forecasting`).then(r=>r.ok?r.json():null); }catch(_){}
+  if(CUR_STAGE!==stage) return;   // the user moved to another tab meanwhile
   renderKnownForm((st&&st.description&&st.description.known_ahead)||{});
 }
 async function submitKnown(){
@@ -2381,7 +2393,9 @@ function renderPoolForm(ids, refused){
     <div class="ts-actions"><button class="btn-acc mini" onclick="submitPool()">Test training together</button></div></div>`;
 }
 async function reconfigurePool(){
+  const stage=CUR_STAGE;
   let st=null; try{ st=await fetch(`${API}/datasets/${JOB}/forecasting`).then(r=>r.ok?r.json():null); }catch(_){}
+  if(CUR_STAGE!==stage) return;   // the user moved to another tab meanwhile
   renderPoolForm((st&&st.pool_named)||[], (st&&st.pool_refused)||{});
 }
 async function submitPool(){
@@ -2397,7 +2411,7 @@ async function fcPostForm(stage, body, onError){
     const b=await r.json(); if(!r.ok) throw new Error(b.detail||"stage failed");
     stageRan[stage]=true; stageCount[stage]=b.pending; renderStageTabs();
     toast(`${STAGE_LABELS[stage]}: ${b.cards_created} card(s) to review`);
-  }catch(e){ toast(e.message,true); onError(); }
+  }catch(e){ toast(e.message,true); if(CUR_STAGE===stage) onError(); }
 }
 function fcReportLink(){
   return `<a class="btn-ghost mini" href="/forecast-report?job=${encodeURIComponent(JOB)}" target="_blank" rel="noopener">📈 Forecast report</a>`;

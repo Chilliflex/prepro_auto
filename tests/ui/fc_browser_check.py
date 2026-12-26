@@ -167,7 +167,22 @@ def main() -> int:
 
         cards = "document.querySelectorAll('#cards .card').length"
         # ── Describe: the form, then the cards ───────────────────────────────
+        # Missing Values starts by itself; its answer comes back late, while a
+        # person has already moved on and is typing in the Describe form.
+        page.js("""(()=>{const real=window.fetch;window.LATE=0;window.fetch=async(u,o)=>{
+            const slow=/missing_values/.test(String(u));
+            if(slow) await new Promise(r=>setTimeout(r,1500));
+            const x=await real(u,o); if(slow) window.LATE++; return x};
+            window.REAL_FETCH=real;return true})()""")
+        page.js("selectStage('missing_values'); true")
         page.js("selectStage('fc_describe')")
+        page.wait("!!document.getElementById('fcTarget')", 10)
+        page.js("document.getElementById('fcTarget').value='typed'; true")
+        page.wait("window.LATE>=2", 30)
+        time.sleep(1.5)                           # room for a late redraw, if there is one
+        ok(page.js("(document.getElementById('fcTarget')||{}).value==='typed'"),
+           "a late answer from another stage does not wipe the form being typed in")
+        page.js("window.fetch=window.REAL_FETCH; true")
         ok(page.js("!!document.getElementById('fcDescribeForm')"), "Describe opens with the form, not with guesses")
         page.js("""(()=>{const set=(id,v)=>document.getElementById(id).value=v;
             set('fcTarget','power');set('fcCapacity','100');set('fcEvery','360');
