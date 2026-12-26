@@ -11,6 +11,7 @@ What must hold:
   * a person can keep a rejected change, and the log says so.
 """
 
+import re
 import numpy as np
 import pandas as pd
 import pytest
@@ -280,9 +281,15 @@ class TestExperimentStages:
         for c in cards:
             n = c["params"]["numbers"]
             removing = c["recommendation"] == "fc_keep_change"
-            # a group is only proposed for removal when it failed to prove itself
-            assert removing == (not n["passes_rule"] and n["season"]["accepted"] and
-                                n["mae_candidate"] - n["mae_incumbent"] <= 0.01 * n["mae_incumbent"])
+            # a group is only proposed for removal when it failed to prove itself, and
+            # only while all removals together cost at most 1 % of the starting error
+            allowed = (not n["passes_rule"] and n["season"]["accepted"] and
+                       n["mae_candidate"] - n["mae_incumbent"] <= 0.01 * n["mae_incumbent"])
+            rise = re.search(r"error would rise from ([\d.]+) to ([\d.]+)", c["finding"])
+            if rise:                                         # the reason given must be true
+                start, after = map(float, rise.groups())
+                assert after >= 1.01 * start - 0.002         # printed with three decimals
+            assert removing == (allowed and not rise)
 
     def test_a_person_can_keep_a_rejected_change_and_it_is_logged(self, job):
         r = client.post(f"/api/v1/datasets/{job}/stages/fc_exp_settings")
