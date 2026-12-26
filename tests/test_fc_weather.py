@@ -439,14 +439,26 @@ class TestWeatherStage:
         after = {r["name"]: r for r in res.json()["forecast"]["model_table"]}["model"]["MAE"]
         assert after <= before * 1.01                # approving every card can never wreck the model
 
-    def test_holdout_read_uses_the_weather_too(self, job):
+    def test_holdout_read_uses_the_weather_too(self, job, world):
         jid, _ = job
         client.post(f"/api/v1/datasets/{jid}/stages/fc_holdout")
         H.approve_all(client, jid, "fc_holdout")
         r = H.execute(client, jid, "fc_holdout")
         assert r.status_code == 200, r.text
         rows = {x["name"]: x for x in r.json()["forecast"]["holdout"]["first"]["table"]}
-        assert rows["model"]["MAE"] < rows["baseline"]["MAE"]
+        model, baseline = rows["model"], rows["baseline"]
+        # Without weather, the best simple forecast repeats the newest reading. Runs
+        # start every 6 h and deliver hours 6-11 ahead, and readings arrive 1 h late,
+        # so that reading is at least 7 to 12 h old.
+        frame = world.frame()
+        y = frame["power"].to_numpy()
+        last = np.arange(len(y) - int(model["n"]), len(y))
+        age = 7 + frame["ts"].dt.hour.to_numpy()[last] % 6
+        assert model["MAE"] < 0.9 * np.mean(np.abs(y[last] - y[last - age]))
+        # The baseline reads the weather too, so on 14 days the MAE can tie; the
+        # model still has to avoid the large errors and may not be clearly worse.
+        assert model["RMSE"] < baseline["RMSE"]
+        assert model["MAE"] <= 1.02 * baseline["MAE"]
 
     def test_day_old_values_fill_the_history_before_runs_are_archived(self, tmp_path):
         """Published runs only for the last month of 120 days: the card recommends runs
