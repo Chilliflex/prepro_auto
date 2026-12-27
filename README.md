@@ -114,8 +114,9 @@ You only need:
 | System | Status |
 |---|---|
 | Windows, Python 3.10 to 3.14 | Tested |
-| Linux, Python 3.10 to 3.12 | Tested |
-| macOS and ARM computers | Not tested yet |
+| Linux, Python 3.10 to 3.14 | Tested |
+| macOS on Apple silicon, Python 3.14 | Tested |
+| macOS with other Python versions, Intel Macs, Windows or Linux on ARM | Not tested yet |
 | 32-bit Python | Not supported |
 
 To check your Python version and whether it is 64-bit:
@@ -133,7 +134,7 @@ pip install prepro-auto
 prepro_auto
 ```
 
-On Linux, activate it with `source prepro_env/bin/activate`.
+On Linux or macOS, activate it with `source prepro_env/bin/activate`.
 
 ### Install commands
 
