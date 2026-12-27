@@ -101,6 +101,42 @@ The UI server and notebook must use the same database/storage configuration. Rec
 
 ## Installation options
 
+### Before you install
+
+You only need:
+
+- **Python 3.10 or newer, 64-bit, with pip**
+- **A web browser** for the workbench (tested with Chrome and Edge)
+- **Internet access** to install, and for live weather or AI features
+
+`pip` installs every other required package, including SQLAlchemy and pandas. No separate database, Node.js or Docker is needed.
+
+| System | Status |
+|---|---|
+| Windows, Python 3.10 to 3.14 | Tested |
+| Linux, Python 3.10 to 3.12 | Tested |
+| macOS and ARM computers | Not tested yet |
+| 32-bit Python | Not supported |
+
+To check your Python version and whether it is 64-bit:
+
+```cmd
+python -c "import sys, struct; print(sys.version.split()[0], struct.calcsize('P')*8, 'bit')"
+```
+
+If you already have many Python packages, use a separate environment to avoid version conflicts:
+
+```cmd
+python -m venv prepro_env
+prepro_env\Scripts\activate
+pip install prepro-auto
+prepro_auto
+```
+
+On Linux, activate it with `source prepro_env/bin/activate`.
+
+### Install commands
+
 **Included automatically:**
 
 | Install command | What it is for |
@@ -127,6 +163,24 @@ The UI server and notebook must use the same database/storage configuration. Rec
 | `pip install "prepro-auto[hosting]"` | Database, storage and worker clients |
 | `pip install "prepro-auto[dev]"` | Testing, building and publishing tools |
 | `pip install jupyterlab ipykernel` | Notebook interface and Python kernel |
+
+### Windows: "An Application Control policy has blocked this file"
+
+If `prepro_auto` stops with this error while loading SQLAlchemy, Windows security is blocking one of that library's compiled files. Install SQLAlchemy without them, in Command Prompt:
+
+```cmd
+set DISABLE_SQLALCHEMY_CEXT=1
+python -m pip install --no-cache-dir --force-reinstall --no-deps --no-binary sqlalchemy sqlalchemy==2.1.8
+prepro_auto
+```
+
+PrePro Auto works with this version of SQLAlchemy. Windows may still block other libraries. To check them:
+
+```cmd
+python -c "import numpy, pandas, scipy, sklearn, pyarrow, pydantic; print('all fine')"
+```
+
+If this shows the same error, the cause is a security setting such as Smart App Control or a company policy, and PrePro Auto cannot override it. On a work or school computer, ask your IT team. On your own computer, see Microsoft's [Smart App Control FAQ](https://support.microsoft.com/en-us/windows/smart-app-control-frequently-asked-questions-285ea03d-fa88-4d56-882e-6698afdb7003) before changing anything: turning it off lowers protection for the whole computer.
 
 ---
 
