@@ -115,7 +115,7 @@ You only need:
 |---|---|
 | Windows, Python 3.10 to 3.14 | Tested |
 | Linux, Python 3.10 to 3.14 | Tested |
-| macOS on Apple silicon, Python 3.14 | Tested |
+| macOS on Apple silicon, Python 3.10 and 3.14 | Tested |
 | macOS with other Python versions, Intel Macs, Windows or Linux on ARM | Not tested yet |
 | 32-bit Python | Not supported |
 
