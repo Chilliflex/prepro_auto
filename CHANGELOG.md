@@ -1,5 +1,15 @@
 # Changelog
 
+## [4.1.1] - 2026-12-27
+
+### Fixed
+- `launch()` and `launch_file()` now work in a notebook on Python 3.14. The
+  `nest-asyncio` package, which breaks that version, is no longer used or installed.
+
+### Documentation
+- The README lists what is needed before installing, and how to fix Windows'
+  "An Application Control policy has blocked this file" error.
+
 ## [4.1.0] - 2026-12-26
 
 ### Added - forecasting stages for time series (beta)

@@ -126,15 +126,9 @@ def _start_server_background(port: int) -> None:
     import uvicorn
     from app.main import app
 
-    # Jupyter/IPython already run an asyncio event loop in the main thread.
-    # nest_asyncio lets a nested loop run without the "event loop is already
-    # running" error. It is harmless outside Jupyter.
-    try:
-        import nest_asyncio
-        nest_asyncio.apply()
-    except Exception:  # noqa: BLE001 - optional; plain Python scripts don't need it
-        pass
-
+    # Jupyter already runs an event loop in the main thread. The server gets its
+    # own thread and loop below, so the two never meet. Do not add nest_asyncio:
+    # it patches asyncio for the whole process and breaks it on Python 3.14.
     config = uvicorn.Config(app, host="127.0.0.1", port=port, log_level="warning")
     server = uvicorn.Server(config)
 

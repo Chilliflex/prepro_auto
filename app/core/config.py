@@ -24,7 +24,7 @@ class Settings(BaseSettings):
 
     # ── App ────────────────────────────────────────────────
     APP_NAME: str = "PrePro Auto"
-    APP_VERSION: str = "4.1.0"  # Keep aligned with the release in pyproject.toml.
+    APP_VERSION: str = "4.1.1"  # Keep aligned with the release in pyproject.toml.
     APP_ENV: str = "local"          # local | docker | production
     DEBUG: bool = Field(False, validation_alias=AliasChoices("PREPRO_AUTO_DEBUG", "DEBUG"))
     API_PREFIX: str = "/api/v1"

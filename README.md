@@ -808,6 +808,11 @@ LightGBM is optional (scikit-learn is used without it); pvlib is needed only for
 solar plants. The Weather stage sends the site's coordinates to Open-Meteo, whose
 free service is for non-commercial use.
 
+## Updating to 4.1.1
+
+Version 4.1.1 fixes `launch()` and `launch_file()` failing in a notebook on Python
+3.14. Nothing else in the application changes.
+
 ## Updating to 4.1.0
 
 Version 4.1.0 adds the forecasting stages and changes no existing API. Coming from
@@ -824,12 +829,12 @@ export the fitted training pipeline; review its input contract before connecting
 a frontend.
 
 ```cmd
-python -m pip install --upgrade "prepro-auto==4.1.0"
+python -m pip install --upgrade "prepro-auto==4.1.1"
 ```
 
 After installing a published release, restart existing notebook kernels and app servers. Copy the edited dataset's connection URL before restarting, then use `prepro_auto.connect(...)` to resume its stored history. Keep the same database/storage configuration. Pending CV comparisons must be rerun after a restart; completed saved model runs remain available.
 
-For maintainers preparing this release, see [PUBLISHING.md](https://github.com/Chilliflex/prepro_auto/blob/main/PUBLISHING.md) for build checks, TestPyPI verification and the explicit 4.1.0 upload commands. The distribution remains `prepro-auto`; the Python import and command remain `prepro_auto`.
+For maintainers preparing this release, see [PUBLISHING.md](https://github.com/Chilliflex/prepro_auto/blob/main/PUBLISHING.md) for build checks, TestPyPI verification and the explicit 4.1.1 upload commands. The distribution remains `prepro-auto`; the Python import and command remain `prepro_auto`.
 
 ## Documentation
 

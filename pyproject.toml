@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "prepro-auto"
-version = "4.1.0"
+version = "4.1.1"
 description = "AI-assisted, human-in-the-loop preprocessing for tabular and time-series data — profile, clean, transform, forecast and export, with a reproducible pipeline, from a notebook or the web."
 readme = "README.md"
 requires-python = ">=3.10"
@@ -48,7 +48,6 @@ dependencies = [
     "xlrd>=2.0.1",
     "python-dotenv>=1.0",
     "psutil>=5.9",
-    "nest-asyncio>=1.5",
 ]
 
 [project.optional-dependencies]
